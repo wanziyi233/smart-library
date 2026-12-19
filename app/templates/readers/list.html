@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}读者管理{% endblock %}
+{% block eyebrow %}READERS{% endblock %}
+{% block page_title %}读者管理{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>每一位读者，都有一张唯一的借阅证。</h2>
+    <p>建档时同时生成唯一证号与可借上限；挂失后限制借书与预约，补办后可恢复。</p>
+  </div>
+  <div class="intro-actions"><a class="btn btn-primary" href="{{ url_for('readers.new') }}">新增读者</a></div>
+</section>
+
+<form class="filter-bar" method="get" action="{{ url_for('readers.index') }}">
+  <div class="search-field"><span class="search-glyph"></span><input type="search" name="q" value="{{ keyword }}" placeholder="姓名 / 学号 / 借阅证号 / 手机号" maxlength="50"></div>
+  <select name="status" aria-label="借阅证状态">
+    <option value="">全部证状态</option>
+    {% for key, label in [('ACTIVE', '正常'), ('LOST', '已挂失'), ('FROZEN', '已冻结'), ('CANCELLED', '已注销')] %}
+      <option value="{{ key }}" {{ 'selected' if card_status == key }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-dark">筛选</button>
+  {% if keyword or card_status %}<a class="btn btn-text" href="{{ url_for('readers.index') }}">清空条件</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>读者</th><th>院系 / 专业</th><th>借阅证</th><th>证状态</th><th>在借 / 上限</th><th>累计借阅</th><th>未缴罚款</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for r in readers %}
+          <tr>
+            <td><a class="cell-title" href="{{ url_for('readers.detail', reader_id=r.reader_id) }}">{{ r.name }}</a><small class="cell-sub">{{ r.reader_no }}</small></td>
+            <td>{{ r.department }}<small class="cell-sub">{{ r.major }}{% if r.grade %} · {{ r.grade }}{% endif %}</small></td>
+            <td><code>{{ r.card_no }}</code><small class="cell-sub">有效期至 {{ r.expire_at|datefmt }}</small></td>
+            <td><span class="badge status-{{ r.card_status|lower }}">{{ r.card_status|status_label }}</span></td>
+            <td><strong>{{ r.active_borrow_count }}</strong> / {{ r.max_borrow }}{% if r.overdue_active_count > 0 %}<small class="cell-sub text-danger">逾期 {{ r.overdue_active_count }} 册</small>{% endif %}</td>
+            <td>{{ r.total_borrow_count }} 册次</td>
+            <td>{% if r.unpaid_fine > 0 %}<span class="text-danger">¥{{ r.unpaid_fine|money }}</span><small class="cell-sub">{{ r.unpaid_count }} 笔未缴</small>{% else %}<span class="muted">¥0.00</span>{% endif %}</td>
+            <td><a class="btn btn-sm btn-outline" href="{{ url_for('readers.detail', reader_id=r.reader_id) }}">查看档案</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="empty">没有符合条件的读者</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

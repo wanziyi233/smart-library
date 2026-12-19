@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}登录{% endblock %}
+{% block body_class %}login-body{% endblock %}
+{% block auth_content %}
+<div class="login-shell">
+  <section class="login-hero">
+    <div class="login-hero-inner">
+      <div class="login-brand">
+        <span class="brand-mark light">书</span>
+        <span><strong>书香智借</strong><small>SMART LIBRARY SYSTEM</small></span>
+      </div>
+      <div class="login-quote">
+        <p class="quote-kicker">智慧图书馆借阅管理系统</p>
+        <h1>让每一本书，<br>都找到它的读者。</h1>
+        <p class="quote-sub">从书目采编、多副本馆藏，到借阅、预约、续借、逾期罚款与遗失赔偿，一条完整、可追溯的馆藏流通链路。</p>
+      </div>
+      <div class="login-features">
+        <div><span>01</span><strong>多副本馆藏</strong><small>副本级条码与在架数量自动汇总</small></div>
+        <div><span>02</span><strong>预约与续借</strong><small>队首到馆保留，预约存在即限制续借</small></div>
+        <div><span>03</span><strong>事务一致性</strong><small>存储过程与行级锁保障账实同步</small></div>
+      </div>
+      <p class="login-foot">数据库原理课程设计 · 智慧图书馆借阅管理系统</p>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="login-card-head">
+        <span class="eyebrow">WELCOME BACK</span>
+        <h2>登录系统</h2>
+        <p>请使用管理员、馆员或读者账号进入对应工作台。</p>
+      </div>
+      {% if error %}
+        <div class="form-alert" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="{{ url_for('auth.login') }}" class="form-stack" autocomplete="off">
+        {{ csrf() }}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <label class="field">
+          <span>用户名 / 读者编号</span>
+          <input type="text" name="username" value="{{ username }}" placeholder="例如 admin 或 2026001" maxlength="40" required autofocus>
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input type="password" name="password" placeholder="请输入登录密码" maxlength="64" required>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">进入图书馆</button>
+      </form>
+
+      <div class="demo-box">
+        <div class="demo-title"><span>演示账号</span><small>初始数据，密码均已加盐哈希存储</small></div>
+        <div class="demo-grid">
+          <div><b>系统管理员</b><code>admin / Admin@123</code></div>
+          <div><b>借阅台馆员</b><code>lib01 / Lib@12345</code></div>
+          <div><b>读者 · 张明远</b><code>2026001 / Reader@123</code></div>
+          <div><b>读者 · 陈子轩</b><code>2026005 / Reader@123</code></div>
+        </div>
+      </div>
+      <p class="login-tip">首次部署请先执行数据库初始化脚本，并修改示例账号口令。</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

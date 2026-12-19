@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}个人书桌{% endblock %}
+{% block eyebrow %}MY LIBRARY{% endblock %}
+{% block page_title %}个人书桌{% endblock %}
+{% block content %}
+<section class="reader-hero">
+  <div class="reader-hero-main">
+    <span class="eyebrow light">LIBRARY CARD · {{ reader.card_no }}</span>
+    <h2>{{ reader.name }}，欢迎回到你的书桌。</h2>
+    <p>{{ reader.department }} · {{ reader.major }}{% if reader.grade %} · {{ reader.grade }}{% endif %}　借阅证状态：{{ reader.card_status|status_label }}　有效期至 {{ reader.expire_at|datefmt }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-paper" href="{{ url_for('main.catalog') }}">检索馆藏图书</a>
+      <a class="btn btn-ghost-light" href="{{ url_for('main.catalog', available='1') }}">只看在架可借</a>
+    </div>
+  </div>
+  <div class="reader-hero-card">
+    <div class="card-row"><span>可借上限</span><strong>{{ reader.max_borrow }} 册</strong></div>
+    <div class="card-row"><span>当前在借</span><strong>{{ reader.active_borrow_count }} 册</strong></div>
+    <div class="card-row"><span>累计借阅</span><strong>{{ reader.total_borrow_count }} 册次</strong></div>
+    <div class="card-row"><span>累计罚款</span><strong>¥{{ reader.total_fine|money }}</strong></div>
+    <div class="card-stripe"></div>
+  </div>
+</section>
+
+<section class="metric-grid">
+  <article class="metric-card"><div class="metric-top"><span>当前在借</span><small>上限 {{ reader.max_borrow }} 册</small></div><div class="metric-value">{{ active_loans|length }}<em>册</em></div><div class="metric-foot"><span class="trend {{ 'warn' if overdue_active > 0 else 'up' }}">{{ '有 ' ~ overdue_active ~ ' 册已逾期' if overdue_active > 0 else '全部按期借阅中' }}</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span>未缴罚款</span><small>{{ unpaid_count }} 笔</small></div><div class="metric-value"><span class="currency">¥</span>{{ reader.unpaid_fine|money }}</div><div class="metric-foot"><span class="trend {{ 'danger' if unpaid_count > 0 else 'up' }}">{{ '缴清后方可继续借书' if unpaid_count > 0 else '当前无欠费，借书不受限' }}</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span>有效预约</span><small>等待或已到馆</small></div><div class="metric-value">{{ reservations|selectattr('status', 'in', ['WAITING', 'READY'])|list|length }}<em>单</em></div><div class="metric-foot"><span class="trend gold">到馆后会收到站内通知</span></div></article>
+  <article class="metric-card"><div class="metric-top"><span>累计借阅</span><small>含已归还与遗失</small></div><div class="metric-value">{{ reader.total_borrow_count }}<em>册次</em></div><div class="metric-foot"><span>累计罚款 ¥{{ reader.total_fine|money }}</span></div></article>
+</section>
+
+<section class="two-col wide-left" id="loans">
+  <article class="panel">
+    <header class="panel-head">
+      <div><span class="eyebrow">CURRENT LOANS</span><h3>当前在借图书</h3></div>
+      <span class="panel-note">借期 2 个月 · 可续借 1 次</span>
+    </header>
+    <div class="loan-stack">
+      {% for loan in active_loans %}
+        <div class="loan-card {{ 'is-overdue' if loan.overdue_days > 0 }}">
+          <div class="loan-main">
+            <span class="badge {{ 'badge-rust' if loan.overdue_days > 0 else 'badge-green' }}">{{ '已逾期 ' ~ loan.overdue_days ~ ' 天' if loan.overdue_days > 0 else '借阅中' }}</span>
+            <h4><a href="{{ url_for('main.catalog_detail', book_id=loan.book_id) }}">{{ loan.title }}</a></h4>
+            <p>{{ loan.author }}　<code>{{ loan.barcode }}</code>　{{ loan.location }}</p>
+            <div class="loan-dates">
+              <span>借出 {{ loan.borrow_date|datefmt }}</span>
+              <span class="{{ 'text-danger' if loan.overdue_days > 0 }}">应还 {{ loan.due_date|datefmt }}</span>
+              {% if loan.overdue_days > 0 %}<span class="text-danger">预估罚款 ¥{{ loan.estimated_fine|money }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="loan-action">
+            {% if loan.overdue_days > 0 %}
+              <span class="hint-inline">请尽快到馆归还</span>
+            {% elif loan.renew_count >= 1 %}
+              <span class="hint-inline">已续借 1 次</span>
+            {% else %}
+              <form method="post" action="{{ url_for('main.my_renew', loan_id=loan.loan_id) }}">
+                {{ csrf() }}
+                <button class="btn btn-outline" type="submit" data-confirm="确认续借《{{ loan.title }}》1 个月？若已有其他读者预约，系统将拒绝续借。">申请续借</button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-inline">
+          <strong>书架暂时空着</strong>
+          <p>去馆藏里挑一本好书吧。<a class="text-link" href="{{ url_for('main.catalog', available='1') }}">查看在架可借图书</a></p>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel" id="reservations">
+    <header class="panel-head"><div><span class="eyebrow">RESERVATIONS</span><h3>我的预约</h3></div></header>
+    <div class="reserve-stack">
+      {% for r in reservations %}
+        <div class="reserve-card status-border-{{ r.status|lower }}">
+          <div class="reserve-head">
+            <strong>{{ r.book_title }}</strong>
+            <span class="badge status-{{ r.status|lower }}">{{ r.status|status_label }}</span>
+          </div>
+          {% if r.status == 'READY' %}
+            <p>副本 <code>{{ r.copy_barcode }}</code> 已到馆，请在 <b>{{ r.expires_at|dtfmt }}</b> 前借阅，逾期将释放给下一位读者。</p>
+            <form method="post" action="{{ url_for('circulation.borrow') }}">
+              {{ csrf() }}
+              <input type="hidden" name="reader_id" value="{{ current_user.reader_id }}">
+              <input type="hidden" name="barcode" value="{{ r.copy_barcode }}">
+              <input type="hidden" name="next" value="{{ url_for('main.my_home') }}#reservations">
+              <button type="submit" class="btn btn-sm btn-primary">借阅保留副本</button>
+            </form>
+          {% elif r.status == 'WAITING' %}
+            <p>当前排队第 <b>{{ r.queue_position }}</b> 位，预约时间 {{ r.reserved_at|dtfmt }}。到馆后我们会通知您。</p>
+            <form method="post" action="{{ url_for('main.my_cancel_reservation', reservation_id=r.reservation_id) }}">
+              {{ csrf() }}
+              <button type="submit" class="btn btn-sm btn-ghost" data-confirm="确认取消对《{{ r.book_title }}》的预约？">取消预约</button>
+            </form>
+          {% else %}
+            <p class="muted">预约时间 {{ r.reserved_at|dtfmt }}{% if r.fulfilled_at %} · 借阅于 {{ r.fulfilled_at|dtfmt }}{% endif %}</p>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="empty-inline"><strong>暂无预约</strong><p>当某本书的所有副本都在借时，可以在书目详情页预约排队。</p></div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="two-col" id="fines">
+  <article class="panel">
+    <header class="panel-head">
+      <div><span class="eyebrow">FINES</span><h3>我的罚款</h3></div>
+      <span class="panel-note">逾期按每天 {{ fine_per_day.config_value if fine_per_day else '0.02' }} 元计</span>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table compact-table">
+        <thead><tr><th>书目</th><th>类型</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for f in fines %}
+            <tr>
+              <td>{{ f.book_title }}<small class="cell-sub">{{ f.created_at|dtfmt }}</small></td>
+              <td><span class="badge badge-{{ 'rust' if f.fine_type == 'OVERDUE' else 'amber' }}">{{ f.fine_type|status_label }}</span></td>
+              <td class="money-cell">¥{{ f.amount|money }}</td>
+              <td><span class="badge status-{{ f.status|lower }}">{{ f.status|status_label }}</span></td>
+              <td>
+                {% if f.status == 'UNPAID' %}
+                  <form method="post" action="{{ url_for('main.my_pay_fine', fine_id=f.fine_id) }}">
+                    {{ csrf() }}
+                    <button type="submit" class="btn btn-sm btn-primary" data-confirm="确认缴纳罚款 ¥{{ f.amount|money }}？">确认缴纳</button>
+                  </form>
+                {% else %}<span class="muted">{{ f.paid_at|dtfmt }}</span>{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="empty">没有罚款记录，请继续保持按时归还的好习惯</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="panel-footnote">说明：演示环境中的线上缴纳为模拟支付，确认后即写入缴费流水；正式部署可对接校园一卡通或聚合支付。</p>
+  </article>
+
+  <article class="panel" id="notifications">
+    <header class="panel-head">
+      <div><span class="eyebrow">NOTICES</span><h3>消息通知</h3></div>
+      {% if unread_count > 0 %}
+        <form method="post" action="{{ url_for('main.read_notifications') }}">
+          {{ csrf() }}
+          <button type="submit" class="btn btn-sm btn-ghost">全部标为已读</button>
+        </form>
+      {% endif %}
+    </header>
+    <div class="notice-list">
+      {% for n in notifications %}
+        <div class="notice-item {{ 'unread' if not n.is_read }}">
+          <span class="notice-dot"></span>
+          <div>
+            <strong>{{ n.title }}</strong>
+            <p>{{ n.content }}</p>
+            <small>{{ n.created_at|dtfmt }}</small>
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-inline"><strong>暂无消息</strong><p>借阅、还书、预约到馆与罚款通知会显示在这里。</p></div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="panel" id="history">
+  <header class="panel-head">
+    <div><span class="eyebrow">HISTORY</span><h3>借阅历史</h3></div>
+    <span class="panel-note">最近 {{ history|length }} 条记录</span>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>图书</th><th>条码</th><th>借出日期</th><th>应还日期</th><th>归还日期</th><th>状态</th><th>逾期</th><th>罚款</th></tr></thead>
+      <tbody>
+        {% for h in history %}
+          <tr>
+            <td><a class="cell-title" href="{{ url_for('main.catalog_detail', book_id=h.book_id) }}">{{ h.title }}</a><small class="cell-sub">{{ h.author }}</small></td>
+            <td><code>{{ h.barcode }}</code></td>
+            <td>{{ h.borrow_date|datefmt }}</td>
+            <td>{{ h.due_date|datefmt }}</td>
+            <td>{{ h.return_date|datefmt }}</td>
+            <td><span class="badge status-{{ h.status|lower }}">{{ h.status|status_label }}</span></td>
+            <td>{{ h.overdue_days }} 天</td>
+            <td>¥{{ h.fine_total|money }}{% if h.fine_unpaid > 0 %}<small class="cell-sub text-danger">未缴 ¥{{ h.fine_unpaid|money }}</small>{% endif %}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="empty">暂无借阅历史</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

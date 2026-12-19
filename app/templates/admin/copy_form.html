@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}维护副本 {{ copy.barcode }}{% endblock %}
+{% block eyebrow %}COPY MAINTENANCE{% endblock %}
+{% block page_title %}维护馆藏副本{% endblock %}
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('admin.book_edit', book_id=copy.book_id) }}">{{ copy.title }}</a><span>/</span><span>副本 {{ copy.barcode }}</span>
+</nav>
+
+<form method="post" action="{{ url_for('admin.copy_edit', copy_id=copy.copy_id) }}" class="form-layout narrow" autocomplete="off">
+  {{ csrf() }}
+  <div class="form-main">
+    <section class="panel">
+      <header class="panel-head"><div><span class="eyebrow">COPY #{{ copy.copy_id }}</span><h3>{{ copy.barcode }}</h3></div><span class="badge status-{{ copy.status|lower }}">{{ copy.status|status_label }}</span></header>
+      <div class="form-grid">
+        <label class="field"><span>所属书目</span><input type="text" value="{{ copy.title }}" disabled></label>
+        <label class="field"><span>馆藏条码</span><input type="text" value="{{ copy.barcode }}" disabled></label>
+        <label class="field"><span>入藏日期</span><input type="text" value="{{ copy.acquired_at|datefmt }}" disabled></label>
+        <label class="field"><span>当前状态</span><input type="text" value="{{ copy.status|status_label }}" disabled></label>
+        <label class="field"><span>存放位置 <em>*</em></span><input type="text" name="location" value="{{ form_data.get('location', copy.location) }}" maxlength="80" required></label>
+        <label class="field">
+          <span>副本状态</span>
+          {% set current = form_data.get('status', copy.status) %}
+          {% if copy.status in ('AVAILABLE', 'DAMAGED', 'WITHDRAWN') %}
+            <select name="status">
+              <option value="AVAILABLE" {{ 'selected' if current == 'AVAILABLE' }}>在架可借（AVAILABLE）</option>
+              <option value="DAMAGED" {{ 'selected' if current == 'DAMAGED' }}>破损（DAMAGED）</option>
+              <option value="WITHDRAWN" {{ 'selected' if current == 'WITHDRAWN' }}>注销（WITHDRAWN）</option>
+            </select>
+            <small class="field-hint">仅可在在架、破损、注销之间人工调整；状态变化会通过触发器同步在架数量。</small>
+          {% else %}
+            <input type="hidden" name="status" value="{{ copy.status }}">
+            <input type="text" value="{{ copy.status|status_label }}（由业务流程维护）" disabled>
+            <small class="field-hint">借出、预约保留、遗失状态由借还、预约与遗失事务维护，不能在此手工修改。</small>
+          {% endif %}
+        </label>
+        <label class="field span-2"><span>备注</span><textarea name="remark" rows="3" maxlength="200" placeholder="损坏情况、注销原因等">{{ form_data.get('remark') or '' }}</textarea></label>
+      </div>
+      <div class="notice-box tight"><strong>完整性提示</strong><p>副本一旦产生借阅、预约或罚款记录，便不可物理删除；需要退出流通时请设为“注销”，以保留完整历史台账。</p></div>
+    </section>
+  </div>
+  <aside class="form-side">
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">保存副本信息</button>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('admin.book_edit', book_id=copy.book_id) }}#copies">取消返回</a>
+    </div>
+  </aside>
+</form>
+{% endblock %}

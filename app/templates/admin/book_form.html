@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ '新增图书' if mode == 'new' else '编辑图书' }}{% endblock %}
+{% block eyebrow %}CATALOGING{% endblock %}
+{% block page_title %}{{ '新增图书书目' if mode == 'new' else '编辑书目与馆藏' }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb">
+  {% if is_staff_user %}<a href="{{ url_for('main.catalog') }}">馆藏书目</a>{% endif %}<span>/</span>
+  <span>{{ '新增图书' if mode == 'new' else book.title }}</span>
+</nav>
+
+<form method="post" class="form-layout" autocomplete="off"
+      action="{{ url_for('admin.book_new') if mode == 'new' else url_for('admin.book_edit', book_id=book.book_id) }}">
+  {{ csrf() }}
+  <div class="form-main">
+    <section class="panel">
+      <header class="panel-head"><div><span class="eyebrow">BIBLIOGRAPHY</span><h3>书目信息</h3></div></header>
+      <div class="form-grid">
+        <label class="field">
+          <span>ISBN <em>*</em></span>
+          <input type="text" name="isbn" value="{{ form_data.get('isbn', '') }}" maxlength="20" required placeholder="13 位数字，如 9787115618090">
+          <small class="field-hint">10 位或 13 位数字，可带连字符；全馆唯一。</small>
+        </label>
+        <label class="field">
+          <span>书名 <em>*</em></span>
+          <input type="text" name="title" value="{{ form_data.get('title', '') }}" maxlength="200" required>
+        </label>
+        <label class="field">
+          <span>作者 <em>*</em></span>
+          <input type="text" name="author" value="{{ form_data.get('author', '') }}" maxlength="120" required>
+        </label>
+        <label class="field">
+          <span>译者</span>
+          <input type="text" name="translator" value="{{ form_data.get('translator') or '' }}" maxlength="120" placeholder="原创著作可留空">
+        </label>
+        <label class="field">
+          <span>分类 <em>*</em></span>
+          <select name="category_id" required>
+            <option value="">请选择分类…</option>
+            {% for c in options.categories %}
+              <option value="{{ c.category_id }}" {{ 'selected' if form_data.get('category_id')|int == c.category_id }}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>出版社 <em>*</em></span>
+          <select name="publisher_id" required>
+            <option value="">请选择出版社…</option>
+            {% for p in options.publishers %}
+              <option value="{{ p.publisher_id }}" {{ 'selected' if form_data.get('publisher_id')|int == p.publisher_id }}>{{ p.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="field">
+          <span>出版日期</span>
+          <input type="date" name="publish_date" value="{{ form_data.get('publish_date') or '' }}">
+        </label>
+        <label class="field">
+          <span>定价（元）<em>*</em></span>
+          <input type="number" name="price" value="{{ form_data.get('price', '') }}" min="0" max="9999.99" step="0.01" required>
+        </label>
+        <label class="field">
+          <span>语种</span>
+          <input type="text" name="language" value="{{ form_data.get('language', '中文') }}" maxlength="20">
+        </label>
+        <label class="field span-2">
+          <span>内容简介</span>
+          <textarea name="summary" rows="4" maxlength="1000" placeholder="简要介绍图书内容，最多 1000 字">{{ form_data.get('summary') or '' }}</textarea>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <aside class="form-side">
+    <section class="panel">
+      <header class="panel-head"><div><span class="eyebrow">NOTE</span><h3>采编说明</h3></div></header>
+      <div class="notice-box">
+        <strong>书目与副本分离</strong>
+        <p>书目记录描述“种”的信息（ISBN、书名、作者、定价等）；馆藏副本描述“册”的信息（条码、位置、状态）。一个书目可以登记多个副本。</p>
+      </div>
+      <div class="notice-box">
+        <strong>汇总字段自动维护</strong>
+        <p><code>total_copies</code> 与 <code>available_count</code> 由副本触发器自动维护，采编人员无需也不应手工填写。</p>
+      </div>
+      {% if mode == 'new' %}
+        <div class="notice-box tight"><strong>下一步</strong><p>保存书目后，请在编辑页登记至少一册馆藏副本，图书才可被借阅。</p></div>
+      {% endif %}
+    </section>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">{{ '保存书目' if mode == 'new' else '保存修改' }}</button>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('admin.book_edit', book_id=book.book_id) if mode == 'edit' else url_for('main.catalog') }}">取消返回</a>
+    </div>
+  </aside>
+</form>
+
+{% if mode == 'edit' %}
+<section class="panel" id="copies">
+  <header class="panel-head">
+    <div><span class="eyebrow">COPIES</span><h3>馆藏副本管理（{{ copies|length }} 册）</h3></div>
+    <a class="btn btn-sm btn-outline" href="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">查看馆藏详情</a>
+  </header>
+
+  <div class="copy-manage-grid">
+    <form method="post" action="{{ url_for('admin.copy_new', book_id=book.book_id) }}" class="sub-panel">
+      {{ csrf() }}
+      <h4 class="mini-title">登记新副本</h4>
+      <div class="form-grid two">
+        <label class="field"><span>馆藏条码 <em>*</em></span><input type="text" name="barcode" maxlength="32" required placeholder="如 LIB0024" pattern="[A-Za-z0-9-]{4,32}"></label>
+        <label class="field"><span>存放位置 <em>*</em></span><input type="text" name="location" maxlength="80" required placeholder="如 A区1排A06"></label>
+        <label class="field"><span>入藏日期</span><input type="date" name="acquired_at" value="{{ default_acquired }}"></label>
+        <label class="field"><span>备注</span><input type="text" name="remark" maxlength="200" placeholder="可选"></label>
+      </div>
+      <button type="submit" class="btn btn-primary">登记副本</button>
+      <p class="field-hint">新副本默认状态为“在架可借”，保存后书目总数量与在架数量自动加 1。</p>
+    </form>
+
+    <div class="sub-panel">
+      <h4 class="mini-title">副本清单</h4>
+      <div class="table-wrap scroll-y">
+        <table class="data-table compact-table">
+          <thead><tr><th>条码</th><th>位置</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody>
+            {% for c in copies %}
+              <tr>
+                <td><code>{{ c.barcode }}</code></td>
+                <td>{{ c.location }}</td>
+                <td><span class="badge status-{{ c.status|lower }}">{{ c.status|status_label }}</span></td>
+                <td><a class="text-link" href="{{ url_for('admin.copy_edit', copy_id=c.copy_id) }}">维护</a></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="empty">还没有馆藏副本，请在左侧登记</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

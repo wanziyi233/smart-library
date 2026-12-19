@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ '新增读者' if mode == 'new' else '编辑读者' }}{% endblock %}
+{% block eyebrow %}READER PROFILE{% endblock %}
+{% block page_title %}{{ '新增读者' if mode == 'new' else '编辑读者信息' }}{% endblock %}
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('readers.index') }}">读者管理</a><span>/</span>
+  {% if mode == 'edit' %}<a href="{{ url_for('readers.detail', reader_id=reader.reader_id) }}">{{ reader.name }}</a><span>/</span>{% endif %}
+  <span>{{ '新增读者' if mode == 'new' else '编辑信息' }}</span>
+</nav>
+
+<form method="post" class="form-layout" autocomplete="off"
+      action="{{ url_for('readers.new') if mode == 'new' else url_for('readers.edit', reader_id=reader.reader_id) }}">
+  {{ csrf() }}
+  <div class="form-main">
+    <section class="panel">
+      <header class="panel-head"><div><span class="eyebrow">BASIC</span><h3>基本信息</h3></div></header>
+      <div class="form-grid">
+        <label class="field">
+          <span>读者编号 <em>*</em></span>
+          <input type="text" name="reader_no" value="{{ form_data.get('reader_no', '') }}" maxlength="20" required {{ 'readonly' if mode == 'edit' }} placeholder="如 2026009">
+          <small class="field-hint">学号或工号，4—20 位字母数字，创建后不可修改。</small>
+        </label>
+        <label class="field">
+          <span>姓名 <em>*</em></span>
+          <input type="text" name="name" value="{{ form_data.get('name', '') }}" maxlength="50" required>
+        </label>
+        <label class="field">
+          <span>性别</span>
+          <select name="gender">
+            {% set g = form_data.get('gender', 'U') %}
+            <option value="U" {{ 'selected' if g == 'U' }}>不公开</option>
+            <option value="M" {{ 'selected' if g == 'M' }}>男</option>
+            <option value="F" {{ 'selected' if g == 'F' }}>女</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>院系 <em>*</em></span>
+          <input type="text" name="department" value="{{ form_data.get('department', '') }}" maxlength="100" required placeholder="如 计算机学院">
+        </label>
+        <label class="field">
+          <span>专业 <em>*</em></span>
+          <input type="text" name="major" value="{{ form_data.get('major', '') }}" maxlength="100" required placeholder="如 软件工程">
+        </label>
+        <label class="field">
+          <span>年级</span>
+          <input type="text" name="grade" value="{{ form_data.get('grade', '') }}" maxlength="20" placeholder="如 2026级">
+        </label>
+        <label class="field">
+          <span>联系电话</span>
+          <input type="text" name="phone" value="{{ form_data.get('phone', '') }}" maxlength="20" placeholder="用于预约到馆通知">
+        </label>
+        <label class="field">
+          <span>电子邮箱</span>
+          <input type="email" name="email" value="{{ form_data.get('email', '') }}" maxlength="100" placeholder="name@example.com">
+        </label>
+      </div>
+    </section>
+
+    {% if mode == 'new' %}
+    <section class="panel">
+      <header class="panel-head"><div><span class="eyebrow">ACCOUNT</span><h3>读者登录账号（可选）</h3></div></header>
+      <label class="check-line">
+        <input type="checkbox" name="create_account" value="1" {{ 'checked' if form_data.get('create_account') }}>
+        <span>同时开通读者账号，登录用户名与读者编号相同</span>
+      </label>
+      <div class="form-grid">
+        <label class="field">
+          <span>初始密码</span>
+          <input type="text" name="account_password" maxlength="32" placeholder="留空则使用默认密码 Reader@123">
+          <small class="field-hint">至少 8 位，且同时包含字母和数字；请提醒读者首次登录后修改。</small>
+        </label>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="form-side">
+    <section class="panel">
+      <header class="panel-head"><div><span class="eyebrow">CARD</span><h3>借阅证</h3></div></header>
+      <div class="form-stack">
+        <label class="field">
+          <span>借阅证号</span>
+          <input type="text" name="card_no" value="{{ form_data.get('card_no', '') }}" maxlength="24" placeholder="留空自动生成 C+读者编号" {{ 'disabled' if mode == 'edit' }}>
+          <small class="field-hint">{% if mode == 'edit' %}借阅证号创建后不可修改。{% else %}4—24 位字母或数字；留空时自动生成。{% endif %}</small>
+        </label>
+        <label class="field">
+          <span>可借上限（册）<em>*</em></span>
+          <input type="number" name="max_borrow" value="{{ form_data.get('max_borrow', default_limit) }}" min="1" max="{{ max_limit }}" required {{ 'disabled' if mode == 'edit' }}>
+          <small class="field-hint">范围 1—{{ max_limit }} 册，默认 {{ default_limit }} 册。{% if mode == 'edit' %}如需调整，请在读者档案页“借阅证”区域修改。{% endif %}</small>
+        </label>
+        <div class="notice-box">
+          <strong>借阅证规则</strong>
+          <p>借阅证与读者一一对应；新证有效期为 4 年。挂失期间不能借书和预约，恢复后自动生效。</p>
+        </div>
+      </div>
+    </section>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">{{ '完成建档' if mode == 'new' else '保存修改' }}</button>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('readers.detail', reader_id=reader.reader_id) if mode == 'edit' else url_for('readers.index') }}">取消返回</a>
+    </div>
+  </aside>
+</form>
+{% endblock %}

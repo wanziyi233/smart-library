@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% from "_macros.html" import book_cover, csrf with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block eyebrow %}BOOK DETAIL{% endblock %}
+{% block page_title %}馆藏详情{% endblock %}
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('main.catalog') }}">馆藏书目</a><span>/</span><span>{{ book.title }}</span>
+</nav>
+
+<section class="book-detail-grid">
+  <div class="book-visual panel">
+    {{ book_cover(book, 'lg') }}
+    <div class="book-facts">
+      <div><span>ISBN</span><strong>{{ book.isbn }}</strong></div>
+      <div><span>分类</span><strong>{{ book.category_name }}</strong></div>
+      <div><span>出版社</span><strong>{{ book.publisher_name }}</strong></div>
+      <div><span>出版日期</span><strong>{{ book.publish_date|datefmt }}</strong></div>
+      <div><span>定价</span><strong>¥{{ book.price|money }}</strong></div>
+      <div><span>语种</span><strong>{{ book.language }}</strong></div>
+    </div>
+  </div>
+
+  <div class="book-info panel">
+    <span class="eyebrow">{{ book.category_name }} · {{ book.author }}</span>
+    <h2>{{ book.title }}</h2>
+    <p class="book-sub">{{ book.author }}{% if book.translator %} / {{ book.translator }} 译{% endif %}</p>
+    <p class="book-summary">{{ book.summary or '暂无内容简介。' }}</p>
+
+    <div class="stock-strip">
+      <div><span>馆藏总数</span><strong>{{ book.total_copies }}</strong><small>册</small></div>
+      <div class="accent"><span>在架可借</span><strong>{{ book.available_count }}</strong><small>册</small></div>
+      <div><span>借出中</span><strong>{{ copies_grouped['BORROWED']|length }}</strong><small>册</small></div>
+      <div><span>预约保留</span><strong>{{ copies_grouped['RESERVED']|length }}</strong><small>册</small></div>
+    </div>
+
+    {% if current_user.role == 'READER' %}
+      <div class="action-box">
+        <h3>借阅与预约</h3>
+        {% if ready_copy %}
+          <p class="hint success-hint">您预约的副本已到馆，已为您保留至 {{ my_reservation.expires_at|dtfmt }}。</p>
+          <form method="post" action="{{ url_for('circulation.borrow') }}" class="inline-action">
+            {{ csrf() }}
+            <input type="hidden" name="reader_id" value="{{ current_user.reader_id }}">
+            <input type="hidden" name="barcode" value="{{ ready_copy.barcode }}">
+            <input type="hidden" name="next" value="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">
+            <button class="btn btn-primary" type="submit">借阅预约保留副本（{{ ready_copy.barcode }}）</button>
+          </form>
+        {% elif my_reservation and my_reservation.status == 'WAITING' %}
+          <p class="hint">您正在排队预约本书，当前第 <strong>{{ my_reservation.queue_position }}</strong> 位，到馆后会通知您。</p>
+          <form method="post" action="{{ url_for('main.my_cancel_reservation', reservation_id=my_reservation.reservation_id) }}">
+            {{ csrf() }}
+            <button class="btn btn-ghost" type="submit">取消预约</button>
+          </form>
+        {% elif has_active_loan %}
+          <p class="hint warn-hint">您已借阅本书，同一书目限借一册，归还后可再次借阅。</p>
+        {% elif book.available_count > 0 %}
+          <p class="hint">选择一册在架副本即可办理借阅，借期为 2 个自然月。</p>
+          <div class="copy-actions">
+            {% for c in copies_grouped['AVAILABLE'] %}
+              <form method="post" action="{{ url_for('circulation.borrow') }}">
+                {{ csrf() }}
+                <input type="hidden" name="reader_id" value="{{ current_user.reader_id }}">
+                <input type="hidden" name="barcode" value="{{ c.barcode }}">
+                <input type="hidden" name="next" value="{{ url_for('main.catalog_detail', book_id=book.book_id) }}#copies">
+                <button class="copy-pick" type="submit"><strong>{{ c.barcode }}</strong><span>{{ c.location }}</span></button>
+              </form>
+            {% endfor %}
+          </div>
+        {% elif book.total_copies > 0 %}
+          <p class="hint">当前没有在架副本，可预约排队；到馆后系统将按队列顺序通知。</p>
+          <form method="post" action="{{ url_for('circulation.reserve') }}">
+            {{ csrf() }}
+            <input type="hidden" name="book_id" value="{{ book.book_id }}">
+            <input type="hidden" name="next" value="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">
+            <button class="btn btn-primary" type="submit">预约本书</button>
+          </form>
+        {% else %}
+          <p class="hint">该书目尚未登记馆藏副本，暂时无法借阅或预约。</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="action-box">
+        <h3>馆员操作</h3>
+        {% if book.available_count > 0 %}
+          <p class="hint">当前有 {{ book.available_count }} 册在架，可引导读者到借阅台办理借阅。</p>
+        {% elif book.total_copies > 0 %}
+          <p class="hint">当前无在架副本，可代读者登记预约。</p>
+          <form method="post" action="{{ url_for('circulation.reserve') }}" class="form-row">
+            {{ csrf() }}
+            <input type="hidden" name="book_id" value="{{ book.book_id }}">
+            <input type="hidden" name="next" value="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">
+            <select name="reader_id" required aria-label="选择预约读者">
+              <option value="">选择预约读者…</option>
+              {% for r in readers %}
+                <option value="{{ r.reader_id }}">{{ r.name }}（{{ r.reader_no }}）· {{ r.card_status|status_label }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-primary" type="submit">登记预约</button>
+          </form>
+        {% endif %}
+        <div class="link-row">
+          <a class="btn btn-outline" href="{{ url_for('circulation.desk') }}">前往流通借阅台</a>
+          {% if is_admin_user %}<a class="btn btn-ghost" href="{{ url_for('admin.book_edit', book_id=book.book_id) }}">编辑书目 / 馆藏</a>{% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel" id="copies">
+  <header class="panel-head">
+    <div><span class="eyebrow">COPIES</span><h3>馆藏副本（{{ copies|length }} 册）</h3></div>
+    <span class="panel-note">状态变更由借还、预约与遗失事务驱动</span>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>条码</th><th>存放位置</th><th>状态</th><th>入藏日期</th><th>备注</th>{% if is_admin_user %}<th>操作</th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for c in copies %}
+          <tr>
+            <td><code>{{ c.barcode }}</code></td>
+            <td>{{ c.location }}</td>
+            <td><span class="badge status-{{ c.status|lower }}">{{ c.status|status_label }}</span></td>
+            <td>{{ c.acquired_at|datefmt }}</td>
+            <td class="muted">{{ c.remark or '—' }}</td>
+            {% if is_admin_user %}<td><a class="text-link" href="{{ url_for('admin.copy_edit', copy_id=c.copy_id) }}">维护</a></td>{% endif %}
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty">尚未登记馆藏副本</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if reservations %}
+<section class="panel">
+  <header class="panel-head">
+    <div><span class="eyebrow">QUEUE</span><h3>当前预约队列</h3></div>
+    <span class="panel-note">按排队号先后顺序</span>
+  </header>
+  <div class="queue-list">
+    {% for r in reservations %}
+      <div class="queue-row">
+        <span class="queue-no">{{ '%02d'|format(r.queue_no) }}</span>
+        <div class="queue-main">
+          <strong>{{ r.reader_name if is_staff_user else '预约读者' }} <small>{{ r.reader_no if is_staff_user else '' }}</small></strong>
+          <span>
+            {% if r.status == 'READY' %}副本 {{ r.copy_barcode }} 已到馆，保留至 {{ r.expires_at|dtfmt }}
+            {% else %}排队中，等待在借副本归还{% endif %}
+          </span>
+        </div>
+        <span class="badge status-{{ r.status|lower }}">{{ r.status|status_label }}</span>
+        {% if is_staff_user %}
+          <form method="post" action="{{ url_for('circulation.cancel_reservation', reservation_id=r.reservation_id) }}">
+            {{ csrf() }}
+            <input type="hidden" name="next" value="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">
+            <button class="btn btn-sm btn-ghost" type="submit" data-confirm="确认取消该预约？若副本已到馆，将自动顺延给下一位读者。">取消</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}流通借阅台{% endblock %}
+{% block eyebrow %}CIRCULATION DESK{% endblock %}
+{% block page_title %}流通借阅台{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>借书、还书与续借，都在这一张工作台完成。</h2>
+    <p>当前在借 <strong>{{ active_loans|length }}</strong> 册，其中逾期 <strong class="text-danger">{{ overdue_count }}</strong> 册。所有操作均由存储过程在事务中执行。</p>
+  </div>
+  <div class="intro-actions">
+    <a class="btn btn-ghost" href="{{ url_for('circulation.reservations') }}">预约队列</a>
+    <a class="btn btn-ghost" href="{{ url_for('circulation.fines') }}">罚款账务</a>
+  </div>
+</section>
+
+<section class="desk-grid">
+  <article class="panel desk-card borrow-card">
+    <header class="panel-head">
+      <div><span class="eyebrow">BORROW</span><h3>办理借阅</h3></div>
+      <span class="panel-step">01</span>
+    </header>
+    <form method="post" action="{{ url_for('circulation.borrow') }}" class="form-stack">
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ url_for('circulation.desk') }}">
+      <label class="field">
+        <span>选择读者</span>
+        <input type="search" class="select-filter" data-target="#borrowReader" placeholder="输入姓名、学号或借阅证号快速筛选…" autocomplete="off">
+        <select name="reader_id" id="borrowReader" required>
+          <option value="">请选择读者…</option>
+          {% for r in readers %}
+            <option value="{{ r.reader_id }}" {{ 'disabled' if r.card_status != 'ACTIVE' or r.unpaid_count > 0 }}>
+              {{ r.name }}（{{ r.reader_no }} / {{ r.card_no }}）· {{ r.card_status|status_label }} · 在借 {{ r.active_borrow_count }}/{{ r.max_borrow }}{% if r.unpaid_count > 0 %} · 欠费 ¥{{ r.unpaid_fine|money }}{% endif %}
+            </option>
+          {% endfor %}
+        </select>
+        <small class="field-hint">已挂失、注销或存在未缴罚款的读者不可借书，选项已置灰。</small>
+      </label>
+      <label class="field">
+        <span>馆藏条码</span>
+        <input type="text" name="barcode" list="availableBarcodes" placeholder="扫描或输入条码，如 LIB0002" autocomplete="off" required>
+        <datalist id="availableBarcodes">
+          {% for b in barcodes %}<option value="{{ b.barcode }}">{{ b.title }} · {{ b.location }}</option>{% endfor %}
+        </datalist>
+        <small class="field-hint">当前有 {{ barcodes|length }} 册在架副本可供借阅；可输入条码前几位快速定位。</small>
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">确认借出</button>
+    </form>
+  </article>
+
+  <article class="panel desk-card return-card">
+    <header class="panel-head">
+      <div><span class="eyebrow">RETURN</span><h3>办理归还</h3></div>
+      <span class="panel-step">02</span>
+    </header>
+    <form method="post" action="{{ url_for('circulation.return_book') }}" class="form-stack">
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ url_for('circulation.desk') }}">
+      <label class="field">
+        <span>馆藏条码</span>
+        <input type="text" name="barcode" placeholder="扫描或输入归还图书条码" autocomplete="off" required>
+        <small class="field-hint">系统自动计算逾期天数与罚款（0.02 元/天）；若有读者预约，副本将直接进入预约保留状态。</small>
+      </label>
+      <div class="return-tips">
+        <div><strong>逾期罚款</strong><span>按应还日期至实际归还日的自然日差计算，不足一天按一天计。</span></div>
+        <div><strong>预约优先</strong><span>归还时自动通知队列首位读者，并保留 3 天。</span></div>
+        <div><strong>遗失处理</strong><span>在下方在借列表对应记录中办理遗失注销，赔偿金与逾期罚款分别记账。</span></div>
+      </div>
+      <button type="submit" class="btn btn-dark btn-block">确认归还</button>
+    </form>
+  </article>
+</section>
+
+<section class="panel">
+  <header class="panel-head">
+    <div><span class="eyebrow">ON LOAN</span><h3>当前在借记录</h3></div>
+    <form method="get" action="{{ url_for('circulation.desk') }}" class="inline-filter">
+      <input type="search" name="q" value="{{ keyword }}" placeholder="读者 / 条码 / 书名" maxlength="50">
+      <label class="check-pill small"><input type="checkbox" name="overdue" value="1" {{ 'checked' if overdue_only }}><span>仅看逾期</span></label>
+      <button type="submit" class="btn btn-sm btn-outline">筛选</button>
+      {% if keyword or overdue_only %}<a class="btn btn-sm btn-text" href="{{ url_for('circulation.desk') }}">重置</a>{% endif %}
+    </form>
+  </header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>读者</th><th>图书 / 条码</th><th>借出日期</th><th>应还日期</th><th>逾期情况</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        {% for loan in active_loans %}
+          <tr class="{{ 'row-overdue' if loan.overdue_days > 0 }}">
+            <td>
+              <a class="cell-title" href="{{ url_for('readers.detail', reader_id=loan.reader_id) }}">{{ loan.reader_name }}</a>
+              <small class="cell-sub">{{ loan.reader_no }} · {{ loan.department }}</small>
+            </td>
+            <td>
+              <span class="cell-title">{{ loan.title }}</span>
+              <small class="cell-sub"><code>{{ loan.barcode }}</code> · {{ loan.location }}</small>
+            </td>
+            <td>{{ loan.borrow_date|datefmt }}</td>
+            <td>{{ loan.due_date|datefmt }}</td>
+            <td>
+              {% if loan.overdue_days > 0 %}
+                <span class="badge badge-rust">逾期 {{ loan.overdue_days }} 天</span>
+                <small class="cell-sub">预估罚款 ¥{{ loan.estimated_fine|money }}</small>
+              {% else %}
+                <span class="badge badge-green">正常</span>
+                <small class="cell-sub">续借 {{ loan.renew_count }} 次</small>
+              {% endif %}
+            </td>
+            <td class="action-cell">
+              <form method="post" action="{{ url_for('circulation.renew', loan_id=loan.loan_id) }}">
+                {{ csrf() }}
+                <input type="hidden" name="next" value="{{ url_for('circulation.desk') }}">
+                <button type="submit" class="btn btn-sm btn-outline" data-confirm="确认为 {{ loan.reader_name }} 办理续借？">续借</button>
+              </form>
+              <details class="inline-details">
+                <summary class="btn btn-sm btn-ghost">遗失</summary>
+                <form method="post" action="{{ url_for('circulation.report_loss', loan_id=loan.loan_id) }}" class="popover-form">
+                  {{ csrf() }}
+                  <input type="hidden" name="next" value="{{ url_for('circulation.desk') }}">
+                  <label class="field"><span>遗失说明（必填）</span><input type="text" name="remark" maxlength="200" placeholder="如：读者确认图书遗失" required></label>
+                  <button type="submit" class="btn btn-sm btn-danger" data-confirm="确认将《{{ loan.title }}》（{{ loan.barcode }}）登记为遗失？将按定价生成赔偿金，并按逾期天数生成逾期罚款。">确认注销并生成罚款</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="empty">没有符合条件的在借记录</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="two-col">
+  <article class="panel">
+    <header class="panel-head">
+      <div><span class="eyebrow">UNPAID</span><h3>待缴罚款</h3></div>
+      <a class="text-link" href="{{ url_for('circulation.fines', status='UNPAID') }}">全部罚款</a>
+    </header>
+    <div class="table-wrap">
+      <table class="data-table compact-table">
+        <thead><tr><th>读者</th><th>书目</th><th>类型</th><th>金额</th><th>操作</th></tr></thead>
+        <tbody>
+          {% for f in fines_preview %}
+            <tr>
+              <td>{{ f.reader_name }} <small>{{ f.reader_no }}</small></td>
+              <td>{{ f.book_title }}</td>
+              <td><span class="badge badge-{{ 'rust' if f.fine_type == 'OVERDUE' else 'amber' }}">{{ f.fine_type|status_label }}</span></td>
+              <td>¥{{ f.amount|money }}</td>
+              <td>
+                <form method="post" action="{{ url_for('circulation.pay_fine', fine_id=f.fine_id) }}">
+                  {{ csrf() }}
+                  <input type="hidden" name="next" value="{{ url_for('circulation.desk') }}">
+                  <button type="submit" class="btn btn-sm btn-primary" data-confirm="确认收取 {{ f.reader_name }} 的罚款 ¥{{ f.amount|money }}？">收款</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="empty">暂无待缴罚款</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel rules-panel">
+    <header class="panel-head"><div><span class="eyebrow">RULES</span><h3>借阅规则速览</h3></div></header>
+    <ul class="rule-list">
+      <li><b>借期</b><span>2 个自然月，应还日期按借出日加两个月计算。</span></li>
+      <li><b>限借</b><span>不超过借阅证可借上限；同一书目限借一册。</span></li>
+      <li><b>欠费</b><span>存在未结清罚款时禁止借书，缴清后自动恢复。</span></li>
+      <li><b>续借</b><span>每条借阅限续借 1 次、延长 1 个月；逾期或已有他人预约时禁止续借。</span></li>
+      <li><b>预约</b><span>仅无在架副本时可预约；归还时通知队首，保留 3 天，逾期自动顺延。</span></li>
+      <li><b>遗失</b><span>按定价生成遗失赔偿，同时结清截至登记日的逾期罚款。</span></li>
+    </ul>
+  </article>
+</section>
+{% endblock %}

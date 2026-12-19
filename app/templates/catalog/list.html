@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import book_cover, pagination with context %}
+{% block title %}馆藏书目{% endblock %}
+{% block eyebrow %}COLLECTION{% endblock %}
+{% block page_title %}馆藏书目{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>在书架上，遇见下一本好书</h2>
+    <p>共检索到 <strong>{{ total }}</strong> 种图书{% if keyword %}，关键词“{{ keyword }}”{% endif %}。可按书名、作者或 ISBN 模糊检索。</p>
+  </div>
+  {% if is_admin_user %}
+    <div class="intro-actions"><a class="btn btn-primary" href="{{ url_for('admin.book_new') }}">新增图书</a></div>
+  {% endif %}
+</section>
+
+<form class="filter-bar" method="get" action="{{ url_for('main.catalog') }}">
+  <div class="search-field">
+    <span class="search-glyph"></span>
+    <input type="search" name="q" value="{{ keyword }}" placeholder="搜索书名、作者或 ISBN…" maxlength="80">
+  </div>
+  <select name="category" aria-label="按分类筛选">
+    <option value="">全部分类</option>
+    {% for c in categories %}
+      <option value="{{ c.category_id }}" {{ 'selected' if category_id == c.category_id }}>{{ c.name }}（{{ c.book_count }}）</option>
+    {% endfor %}
+  </select>
+  <label class="check-pill">
+    <input type="checkbox" name="available" value="1" {{ 'checked' if available_only }}>
+    <span>仅看有在架副本</span>
+  </label>
+  <button type="submit" class="btn btn-dark">筛选</button>
+  {% if keyword or category_id or available_only %}
+    <a class="btn btn-text" href="{{ url_for('main.catalog') }}">清空条件</a>
+  {% endif %}
+</form>
+
+{% if books %}
+  <section class="book-grid">
+    {% for book in books %}
+      <article class="book-card">
+        <a class="cover-link" href="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">
+          {{ book_cover(book, 'md') }}
+        </a>
+        <div class="book-card-body">
+          <span class="book-cat">{{ book.category_name }}</span>
+          <h3><a href="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">{{ book.title }}</a></h3>
+          <p class="book-author">{{ book.author }}{% if book.translator %} <small>/ {{ book.translator }} 译</small>{% endif %}</p>
+          <p class="book-meta">{{ book.publisher_name }} · {{ book.publish_date|datefmt }}</p>
+          <div class="book-card-foot">
+            <span class="price">¥{{ book.price|money }}</span>
+            {% if book.available_count > 0 %}
+              <span class="badge badge-green">在架 {{ book.available_count }} / {{ book.total_copies }}</span>
+            {% elif book.total_copies > 0 %}
+              <span class="badge badge-amber">已借完 · 可预约</span>
+            {% else %}
+              <span class="badge badge-gray">暂未入藏副本</span>
+            {% endif %}
+          </div>
+          <a class="btn btn-outline btn-block" href="{{ url_for('main.catalog_detail', book_id=book.book_id) }}">查看馆藏与借阅</a>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+  {{ pagination(page, pages, 'main.catalog', {'q': keyword, 'category': category_id or '', 'available': '1' if available_only else ''}) }}
+{% else %}
+  <section class="empty-state">
+    <span class="empty-mark">书</span>
+    <h3>没有找到符合条件的图书</h3>
+    <p>试试更换关键词，或清空分类与在架筛选条件。</p>
+    <a class="btn btn-primary" href="{{ url_for('main.catalog') }}">查看全部馆藏</a>
+  </section>
+{% endif %}
+{% endblock %}

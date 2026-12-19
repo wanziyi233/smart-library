@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}审计日志{% endblock %}
+{% block eyebrow %}AUDIT TRAIL{% endblock %}
+{% block page_title %}审计日志{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>关键业务操作，全程留痕。</h2>
+    <p>借阅、归还、续借、预约、缴费、遗失、借阅证状态变更与参数修改均写入 <code>audit_log</code>，最近展示 150 条。</p>
+  </div>
+  <div class="intro-actions"><a class="btn btn-ghost" href="{{ url_for('admin.settings') }}">参数配置</a></div>
+</section>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>对象</th><th>详情</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="nowrap">{{ log.created_at|dtfmt }}</td>
+            <td>{{ log.actor_name or '系统' }}{% if log.actor_role %}<small class="cell-sub">{{ log.actor_role|role_label }}</small>{% endif %}</td>
+            <td><span class="badge badge-gray">{{ log.action }}</span></td>
+            <td>{{ log.target_type }}{% if log.target_id %} <code>#{{ log.target_id }}</code>{% endif %}</td>
+            <td>{{ log.detail or '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="empty">暂无审计记录</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

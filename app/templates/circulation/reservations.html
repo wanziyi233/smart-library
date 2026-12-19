@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}预约队列{% endblock %}
+{% block eyebrow %}RESERVATIONS{% endblock %}
+{% block page_title %}预约队列{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>队列有序，到馆有约。</h2>
+    <p>预约仅在书目没有在架副本时开放；归还时系统自动把副本分配给队首读者，并保留 3 天。保留期届满会自动释放并顺延。</p>
+  </div>
+  <div class="intro-actions"><a class="btn btn-ghost" href="{{ url_for('main.catalog') }}">查看馆藏</a></div>
+</section>
+
+<nav class="tab-row" aria-label="预约状态筛选">
+  <a href="{{ url_for('circulation.reservations') }}" class="{{ 'active' if not status }}">全部</a>
+  {% for key, label in [('READY', '待到馆借阅'), ('WAITING', '排队中'), ('FULFILLED', '已借阅'), ('CANCELLED', '已取消'), ('EXPIRED', '已过期')] %}
+    <a href="{{ url_for('circulation.reservations', status=key) }}" class="{{ 'active' if status == key }}">{{ label }} <small>{{ counts.get(key, 0) }}</small></a>
+  {% endfor %}
+</nav>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>预约单</th><th>书目</th><th>读者</th><th>排队</th><th>状态</th><th>预约时间</th><th>到馆 / 保留至</th><th>保留副本</th><th>操作</th></tr></thead>
+      <tbody>
+        {% for r in reservations %}
+          <tr class="{{ 'row-ready' if r.status == 'READY' }}">
+            <td><code>#{{ r.reservation_id }}</code></td>
+            <td><a class="cell-title" href="{{ url_for('main.catalog_detail', book_id=r.book_id) }}">{{ r.book_title }}</a><small class="cell-sub">{{ r.isbn }}</small></td>
+            <td><a class="cell-title" href="{{ url_for('readers.detail', reader_id=r.reader_id) }}">{{ r.reader_name }}</a><small class="cell-sub">{{ r.reader_no }}{% if r.phone %} · {{ r.phone }}{% endif %}</small></td>
+            <td>{% if r.queue_position %}第 {{ r.queue_position }} 位<small class="cell-sub">队列号 {{ r.queue_no }}</small>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td><span class="badge status-{{ r.status|lower }}">{{ r.status|status_label }}</span></td>
+            <td>{{ r.reserved_at|dtfmt }}</td>
+            <td>{% if r.ready_at %}{{ r.ready_at|dtfmt }}<small class="cell-sub">保留至 {{ r.expires_at|dtfmt }}</small>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td>{% if r.copy_barcode %}<code>{{ r.copy_barcode }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td>
+              {% if r.status in ('WAITING', 'READY') %}
+                <form method="post" action="{{ url_for('circulation.cancel_reservation', reservation_id=r.reservation_id) }}">
+                  {{ csrf() }}
+                  <input type="hidden" name="next" value="{{ request.full_path }}">
+                  <button type="submit" class="btn btn-sm btn-ghost" data-confirm="确认取消 {{ r.reader_name }} 对《{{ r.book_title }}》的预约？{{ '该副本将顺延给下一位读者。' if r.status == 'READY' else '' }}">取消预约</button>
+                </form>
+              {% else %}<span class="muted">—</span>{% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="empty">暂无预约记录</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

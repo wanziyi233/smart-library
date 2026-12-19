@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}参数配置{% endblock %}
+{% block eyebrow %}SYSTEM SETTINGS{% endblock %}
+{% block page_title %}系统参数配置{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>业务规则，用参数说话。</h2>
+    <p>借期、罚款单价、续借次数、预约保留天数等参数存储在 <code>system_config</code> 表中，存储过程运行时动态读取，修改后无需重启即可生效。</p>
+  </div>
+</section>
+
+<form method="post" action="{{ url_for('admin.settings') }}">
+  {{ csrf() }}
+  <section class="panel">
+    <header class="panel-head"><div><span class="eyebrow">PARAMETERS</span><h3>流通与罚款参数</h3></div><span class="panel-note">保存操作写入审计日志</span></header>
+    <div class="table-wrap">
+      <table class="data-table settings-table">
+        <thead><tr><th>参数</th><th>配置键</th><th>当前值</th><th>允许范围</th><th>说明</th></tr></thead>
+        <tbody>
+          {% for s in settings %}
+            <tr>
+              <td><strong>{{ s.label }}</strong></td>
+              <td><code>{{ s.config_key }}</code></td>
+              <td>
+                <div class="setting-input">
+                  <input type="number" name="{{ s.config_key }}" value="{{ s.config_value }}" min="{{ s.min }}" max="{{ s.max }}" step="{{ '0.01' if s.value_type == 'DECIMAL' else '1' }}" required>
+                  <span>{{ s.unit }}</span>
+                </div>
+              </td>
+              <td>{{ s.min }} — {{ s.max }}</td>
+              <td class="muted">{{ s.description }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="settings-actions">
+      <button type="submit" class="btn btn-primary">保存全部参数</button>
+      <span class="field-hint">修改前请确认新参数符合图书馆实际管理规定；参数变更不影响已生成的借阅记录与罚款单。</span>
+    </div>
+  </section>
+</form>
+
+<section class="two-col">
+  <article class="panel">
+    <header class="panel-head"><div><span class="eyebrow">IMPACT</span><h3>参数如何影响业务</h3></div></header>
+    <ul class="rule-list">
+      <li><b>借期</b><span>新借出的图书按“借出日 + 借期月数”计算应还日，已有借阅记录不回溯修改。</span></li>
+      <li><b>罚款单价</b><span>归还、遗失时按逾期天数 × 当时单价生成罚款单；单价为 0 时不产生逾期罚款。</span></li>
+      <li><b>续借规则</b><span>最大续借次数为 0 表示不允许续借；每次续借在原应还日基础上延长。</span></li>
+      <li><b>预约保留</b><span>归还触发预约到馆时，按保留天数计算保留截止时间。</span></li>
+      <li><b>遗失赔偿</b><span>赔偿金 = 图书定价 × 赔偿系数，与逾期罚款分别生成两张罚款单。</span></li>
+      <li><b>借阅上限</b><span>新办证默认值仅影响新建借阅证；已有借阅证在读者档案页单独调整。</span></li>
+    </ul>
+  </article>
+  <article class="panel">
+    <header class="panel-head"><div><span class="eyebrow">SAFETY</span><h3>配置安全约束</h3></div></header>
+    <div class="notice-box"><strong>取值区间校验</strong><p>服务层对每个参数进行类型与区间校验，并由数据库再次约束；例如借期限制在 1—6 个月，预约保留限制在 1—14 天。</p></div>
+    <div class="notice-box"><strong>事务与审计</strong><p>全部参数在同一事务中更新，并记录操作人、时间与变更明细，便于答辩或审计追溯。</p></div>
+    <div class="notice-box tight"><strong>访问控制</strong><p>仅系统管理员（ADMIN）可访问本页面；馆员与读者无权修改系统参数。</p></div>
+  </article>
+</section>
+{% endblock %}

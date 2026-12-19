@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}统计报表{% endblock %}
+{% block eyebrow %}ANALYTICS{% endblock %}
+{% block page_title %}统计报表{% endblock %}
+{% block content %}
+<section class="page-intro compact">
+  <div>
+    <h2>用数据看清馆藏流转与读者行为。</h2>
+    <p>统计口径来自数据库视图：图书借出量、在架量、读者借书总数与累计罚金均可逐层追溯至原始流水。</p>
+  </div>
+  <div class="intro-actions">
+    <a class="btn btn-ghost" href="{{ url_for('main.dashboard') }}">驾驶舱</a>
+    <a class="btn btn-ghost" href="{{ url_for('circulation.fines') }}">罚款明细</a>
+  </div>
+</section>
+
+<section class="report-kpis">
+  <div><span>馆藏种数 / 册数</span><strong>{{ overview.book_titles }} <small>种</small> / {{ overview.copies_total }} <small>册</small></strong></div>
+  <div><span>在架可借</span><strong>{{ overview.copies_available }} <small>册</small></strong><em>{{ (overview.copies_available / (overview.copies_total or 1) * 100)|round(1) }}%</em></div>
+  <div><span>当前在借</span><strong>{{ overview.active_loans }} <small>册</small></strong><em>{{ overview.overdue_loans }} 册逾期</em></div>
+  <div><span>注册读者</span><strong>{{ overview.readers_total }} <small>人</small></strong><em>{{ overview.cards_active }} 张有效证</em></div>
+  <div><span>累计罚款收入</span><strong>¥{{ overview.paid_amount|money }}</strong><em>待缴 ¥{{ overview.unpaid_amount|money }}</em></div>
+  <div><span>馆藏总价值</span><strong>¥{{ overview.inventory_value|money }}</strong><em>按定价 × 副本数</em></div>
+</section>
+
+<section class="two-col wide-left">
+  <article class="panel">
+    <header class="panel-head">
+      <div><span class="eyebrow">MONTHLY</span><h3>近十二个月借阅量</h3></div>
+      <span class="panel-note">合计 {{ monthly_total }} 册次</span>
+    </header>
+    <div class="bar-chart tall" role="img" aria-label="近十二个月借阅量柱状图">
+      {% for m in months %}
+        <div class="bar-col">
+          <div class="bar-track"><div class="bar-fill" style="height: {{ [m.pct, 3]|max }}%"><span>{{ m.count }}</span></div></div>
+          <span class="bar-label">{{ m.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="chart-foot"><span><i class="dot green"></i>借出册次</span><span>2026 级课程设计演示数据按导入日相对生成</span></div>
+  </article>
+
+  <article class="panel">
+    <header class="panel-head"><div><span class="eyebrow">STATUS</span><h3>馆藏副本状态构成</h3></div></header>
+    <div class="stacked-bar" role="img" aria-label="馆藏副本状态构成">
+      {% for c in copy_status %}
+        <i class="seg-{{ c.status|lower }}" style="width: {{ c.pct }}%" title="{{ c.status|status_label }} {{ c.n }} 册"></i>
+      {% endfor %}
+    </div>
+    <div class="legend-list">
+      {% for c in copy_status %}
+        <div><span class="legend-dot seg-{{ c.status|lower }}"></span><b>{{ c.status|status_label }}</b><strong>{{ c.n }} 册</strong><small>{{ c.pct }}%</small></div>
+      {% endfor %}
+    </div>
+    <div class="soft-divider"></div>
+    <h4 class="mini-title">预约状态分布</h4>
+    <div class="chip-row">
+      {% for r in reservation_status %}
+        <span class="stat-chip"><b>{{ r.n }}</b>{{ r.status|status_label }}</span>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="two-col">
+  <article class="panel">
+    <header class="panel-head"><div><span class="eyebrow">CATEGORY</span><h3>分类馆藏与在架</h3></div></header>
+    <div class="hbar-list">
+      {% for c in categories %}
+        <div class="hbar-row">
+          <span class="hbar-label">{{ c.category_name }}</span>
+          <div class="hbar-track"><i style="width: {{ c.bar_pct }}%"></i></div>
+          <span class="hbar-value">{{ c.available_copies }} / {{ c.total_copies }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="panel-footnote">右侧数值为“在架可借 / 馆藏总数”，条形长度按馆藏总数归一化。</p>
+  </article>
+
+  <article class="panel">
+    <header class="panel-head"><div><span class="eyebrow">FINE TYPE</span><h3>罚款类型与收缴</h3></div></header>
+    <div class="table-wrap">
+      <table class="data-table compact-table">
+        <thead><tr><th>类型</th><th>笔数</th><th>合计金额</th><th>待缴金额</th><th>已缴笔数</th></tr></thead>
+        <tbody>
+          {% for f in fines_by_type %}
+            <tr><td><span class="badge badge-{{ 'rust' if f.fine_type == 'OVERDUE' else 'amber' }}">{{ f.fine_type|status_label }}</span></td><td>{{ f.total_count }}</td><td class="money-cell">¥{{ f.total_amount|money }}</td><td class="money-cell {{ 'text-danger' if f.unpaid_amount > 0 }}">¥{{ f.unpaid_amount|money }}</td><td>{{ f.paid_count }}</td></tr>
+          {% else %}
+            <tr><td colspan="5" class="empty">暂无罚款数据</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="notice-box tight"><strong>账务口径</strong><p>逾期罚款与遗失赔偿分别生成罚款单、分别记账；缴费仅允许从未缴转为已缴，不得重复收款。</p></div>
+  </article>
+</section>
+
+<section class="panel">
+  <header class="panel-head"><div><span class="eyebrow">RANKING</span><h3>图书借出量排行（TOP 10）</h3></div></header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>排名</th><th>图书</th><th>分类</th><th>馆藏 / 在架</th><th>借出量</th><th>当前在借</th><th>借出量对比</th></tr></thead>
+      <tbody>
+        {% for b in top_books %}
+          <tr>
+            <td><span class="rank-no">{{ '%02d'|format(loop.index) }}</span></td>
+            <td><a class="cell-title" href="{{ url_for('main.catalog_detail', book_id=b.book_id) }}">{{ b.title }}</a><small class="cell-sub">{{ b.author }}</small></td>
+            <td>{{ b.category_name }}</td>
+            <td>{{ b.total_copies }} / {{ b.available_count }}</td>
+            <td><strong>{{ b.borrow_count }}</strong> 次</td>
+            <td>{{ b.active_borrow_count }}</td>
+            <td><div class="rank-bar wide"><i style="width: {{ b.bar_pct }}%"></i></div></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-head"><div><span class="eyebrow">READERS</span><h3>读者借阅与罚款排行（TOP 10）</h3></div></header>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>排名</th><th>读者</th><th>院系 / 专业</th><th>借书总数</th><th>当前在借</th><th>逾期在借</th><th>遗失</th><th>累计罚款</th><th>待缴罚款</th></tr></thead>
+      <tbody>
+        {% for r in top_readers %}
+          <tr>
+            <td><span class="rank-no">{{ '%02d'|format(loop.index) }}</span></td>
+            <td><a class="cell-title" href="{{ url_for('readers.detail', reader_id=r.reader_id) }}">{{ r.name }}</a><small class="cell-sub">{{ r.reader_no }}</small></td>
+            <td>{{ r.department }}<small class="cell-sub">{{ r.major }}</small></td>
+            <td><strong>{{ r.total_borrow_count }}</strong> 册次</td>
+            <td>{{ r.active_borrow_count }}</td>
+            <td>{{ r.overdue_active_count }}</td>
+            <td>{{ r.lost_count }}</td>
+            <td>¥{{ r.total_fine|money }}</td>
+            <td class="{{ 'text-danger' if r.unpaid_fine > 0 }}">¥{{ r.unpaid_fine|money }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
