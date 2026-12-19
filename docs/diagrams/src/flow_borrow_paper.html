@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  .box{fill:#f6faf8;stroke:#93b3a3;stroke-width:1.8;}
+  .box-dark{fill:#1f4b3d;stroke:#1f4b3d;}
+  .fail{fill:#fdf1ed;stroke:#d7a497;stroke-width:1.8;}
+  .diam{fill:#fff7e8;stroke:#c49a52;stroke-width:1.9;}
+  .arrow{stroke:#507464;stroke-width:2.2;fill:none;marker-end:url(#a);}
+  .arrow-r{stroke:#a25642;stroke-width:2;fill:none;marker-end:url(#ar);}
+  .t{font-size:18.5px;fill:#183027;}
+  .tb{font-size:19.5px;font-weight:700;fill:#173d32;}
+  .tf{font-size:18px;font-weight:700;fill:#8f3b29;}
+  .ts{font-size:17px;fill:#5c655d;}
+  .lbl{font-size:16px;fill:#566a5f;font-weight:700;}
+  .lbl-r{font-size:16px;fill:#a25642;font-weight:700;}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1010" viewBox="0 0 1000 1010">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#507464"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a25642"/></marker>
+    <filter id="sh"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1d3329" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="1000" height="1010" fill="#fff"/>
+
+  <rect x="150" y="24" width="460" height="52" rx="26" fill="#1f4b3d" filter="url(#sh)"/>
+  <text x="380" y="57" text-anchor="middle" font-size="21" font-weight="700" fill="#fffdf8">提交借阅（读者 + 馆藏条码）</text>
+  <path class="arrow" d="M380,76 L380,100"/>
+
+  <g filter="url(#sh)"><rect class="box" x="90" y="102" width="580" height="76" rx="12"/></g>
+  <text x="110" y="133" class="tb">开启事务，按统一顺序加锁</text>
+  <text x="110" y="160" class="t">借阅证 → 书目 → 副本（SELECT … FOR UPDATE）</text>
+  <path class="arrow" d="M380,178 L380,203"/>
+
+  <polygon class="diam" points="380,205 610,265 380,325 150,265" filter="url(#sh)"/>
+  <text x="380" y="258" text-anchor="middle" class="tb">借阅证有效</text>
+  <text x="380" y="283" text-anchor="middle" class="tb">且未过期？</text>
+  <path class="arrow-r" d="M610,265 L696,265"/><text x="642" y="255" class="lbl-r">否</text>
+  <g filter="url(#sh)"><rect class="fail" x="700" y="230" width="260" height="72" rx="10"/></g>
+  <text x="720" y="260" class="tf">ROLLBACK</text>
+  <text x="720" y="284" class="t">提示证件异常或已过期</text>
+  <path class="arrow" d="M380,325 L380,360"/><text x="392" y="348" class="lbl">是</text>
+
+  <g filter="url(#sh)"><rect class="box" x="90" y="362" width="580" height="98" rx="12"/></g>
+  <text x="110" y="392" class="tb">校验副本状态</text>
+  <text x="110" y="419" class="t">AVAILABLE 可借；RESERVED 仅预约者本人</text>
+  <text x="110" y="444" class="t">且保留期未过可借；其他状态拒绝</text>
+  <path class="arrow" d="M380,460 L380,486"/>
+
+  <g filter="url(#sh)"><rect class="box" x="90" y="488" width="580" height="100" rx="12"/></g>
+  <text x="110" y="518" class="tb">业务规则校验（读取最新已提交数据）</text>
+  <text x="110" y="545" class="t">在借数 &lt; 可借上限；同一书目限借 1 册</text>
+  <text x="110" y="570" class="t">无未缴罚款；无同书 READY 预约</text>
+  <path class="arrow-r" d="M670,535 L698,535"/><text x="675" y="525" class="lbl-r">否</text>
+  <g filter="url(#sh)"><rect class="fail" x="700" y="498" width="260" height="76" rx="10"/></g>
+  <text x="720" y="528" class="tf">ROLLBACK</text>
+  <text x="720" y="552" class="t">返回具体业务提示</text>
+  <path class="arrow" d="M380,588 L380,612"/><text x="392" y="606" class="lbl">是</text>
+
+  <g filter="url(#sh)"><rect class="box-dark" x="90" y="614" width="580" height="88" rx="12"/></g>
+  <text x="110" y="646" font-size="19.5" font-weight="700" fill="#fffdf8">写入借阅结果</text>
+  <text x="110" y="675" font-size="18" fill="#f4efe4">copy → BORROWED；INSERT loan；READY 预约 → FULFILLED</text>
+  <path class="arrow" d="M380,702 L380,724"/>
+
+  <g filter="url(#sh)"><rect class="box" x="90" y="726" width="580" height="72" rx="12"/></g>
+  <text x="110" y="755" class="tb">写通知与审计日志 → COMMIT</text>
+  <text x="110" y="782" class="t">返回 loan_id 与应还日期（借出日 + 2 个自然月）</text>
+
+  <rect x="230" y="834" width="300" height="48" rx="24" fill="#1f4b3d" filter="url(#sh)"/>
+  <text x="380" y="864" text-anchor="middle" font-size="20" font-weight="700" fill="#fffdf8">借阅成功</text>
+
+  <rect x="50" y="906" width="900" height="86" rx="12" fill="#faf7ef" stroke="#e4d9c4" stroke-width="1.3"/>
+  <text x="72" y="933" font-size="18" font-weight="700" fill="#173d32">并发控制要点</text>
+  <text x="72" y="958" class="ts">① 同一读者并发：借阅证行锁串行化 + READ COMMITTED 读取最新在借数</text>
+  <text x="72" y="980" class="ts">② 最后一册竞争：副本行锁 + 唯一索引 uk_loan_active_copy 作为最后防线</text>
+</svg>
+</body></html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  .t{font-family:"SimSun","Songti SC",serif;font-weight:700;}
+  .box{fill:#fffdf8;stroke:#ddd3c1;stroke-width:1.4;}
+  .layer{fill:#fbf8f1;stroke:#e7dcc8;stroke-width:1.2;}
+  .mono{font-family:Consolas,"Courier New",monospace;}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="900" viewBox="0 0 1500 900">
+  <defs>
+    <filter id="sh" x="-6%" y="-8%" width="112%" height="122%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#1d3329" flood-opacity="0.09"/></filter>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6f8a7c"/>
+    </marker>
+  </defs>
+  <rect width="1500" height="900" fill="#ffffff"/>
+  <text x="42" y="42" class="t" font-size="21" fill="#173d32">智慧图书馆借阅管理系统 · 分层架构与安全边界</text>
+  <text x="42" y="66" font-size="12.5" fill="#7a8279">技术路线：Python 3.13 + Flask 3.1 + Jinja2 + PyMySQL + MySQL 8 / MariaDB 11（InnoDB, utf8mb4）</text>
+
+  <!-- 左侧层标签 -->
+  <g class="t" font-size="16" fill="#fffdf8">
+    <rect x="42" y="92" width="136" height="140" rx="12" fill="#1f4b3d"/><text x="62" y="128">表现层</text><text x="62" y="152" font-family="Microsoft YaHei" font-size="10.5" font-weight="400" fill="#d8e8df">PRESENTATION</text>
+    <rect x="42" y="252" width="136" height="160" rx="12" fill="#2b5b4a"/><text x="62" y="288">业务逻辑层</text><text x="62" y="312" font-family="Microsoft YaHei" font-size="10.5" font-weight="400" fill="#d8e8df">SERVICE</text>
+    <rect x="42" y="432" width="136" height="140" rx="12" fill="#8c6b34"/><text x="62" y="468">数据访问层</text><text x="62" y="492" font-family="Microsoft YaHei" font-size="10.5" font-weight="400" fill="#f2e6cd">REPOSITORY</text>
+    <rect x="42" y="592" width="136" height="206" rx="12" fill="#315a78"/><text x="62" y="628">数据库层</text><text x="62" y="652" font-family="Microsoft YaHei" font-size="10.5" font-weight="400" fill="#dbe8f2">DATABASE</text>
+  </g>
+
+  <!-- 层背景 -->
+  <rect class="layer" x="196" y="92" width="1052" height="140" rx="12"/>
+  <rect class="layer" x="196" y="252" width="1052" height="160" rx="12"/>
+  <rect class="layer" x="196" y="432" width="1052" height="140" rx="12"/>
+  <rect class="layer" x="196" y="592" width="1052" height="206" rx="12"/>
+
+  <!-- 表现层 -->
+  <g filter="url(#sh)">
+    <rect class="box" x="214" y="110" width="334" height="104" rx="10"/>
+    <rect class="box" x="562" y="110" width="334" height="104" rx="10"/>
+    <rect class="box" x="910" y="110" width="320" height="104" rx="10"/>
+  </g>
+  <text x="230" y="136" font-size="13.5" font-weight="700" fill="#1f4b3d">Flask 蓝图（按业务域拆分）</text>
+  <text x="230" y="158" font-size="11.8" fill="#566057">auth / main / circulation / readers / admin</text>
+  <text x="230" y="178" font-size="11.8" fill="#566057">路由只负责请求解析、登录与角色校验、</text>
+  <text x="230" y="196" font-size="11.8" fill="#566057">调用服务、渲染模板与 Flash 反馈。</text>
+
+  <text x="578" y="136" font-size="13.5" font-weight="700" fill="#1f4b3d">Jinja2 模板与前端资源</text>
+  <text x="578" y="158" font-size="11.8" fill="#566057">base.html + 宏 + 角色化侧栏 + 响应式 CSS</text>
+  <text x="578" y="178" font-size="11.8" fill="#566057">原生 JavaScript：导航、筛选、二次确认</text>
+  <text x="578" y="196" font-size="11.8" fill="#566057">自动转义输出，降低 XSS 与误操作风险。</text>
+
+  <text x="926" y="136" font-size="13.5" font-weight="700" fill="#1f4b3d">会话与请求安全</text>
+  <text x="926" y="158" font-size="11.8" fill="#566057">HttpOnly + SameSite=Lax 会话 Cookie</text>
+  <text x="926" y="178" font-size="11.8" fill="#566057">所有 POST 表单校验 CSRF Token</text>
+  <text x="926" y="196" font-size="11.8" fill="#566057">登录后按角色跳转工作台；未授权返回 403。</text>
+
+  <!-- 业务层 -->
+  <g filter="url(#sh)">
+    <rect class="box" x="214" y="270" width="246" height="124" rx="10"/>
+    <rect class="box" x="472" y="270" width="246" height="124" rx="10"/>
+    <rect class="box" x="730" y="270" width="246" height="124" rx="10"/>
+    <rect class="box" x="988" y="270" width="242" height="124" rx="10"/>
+  </g>
+  <text x="230" y="296" font-size="13.5" font-weight="700" fill="#2b5b4a">流通服务</text>
+  <text x="230" y="318" font-size="11.8" fill="#566057">借书 / 还书 / 续借 / 预约</text>
+  <text x="230" y="337" font-size="11.8" fill="#566057">取消预约 / 超期释放</text>
+  <text x="230" y="356" font-size="11.8" fill="#566057">罚款缴纳 / 遗失注销</text>
+  <text x="230" y="375" font-size="11.8" fill="#566057">借阅证挂失与恢复</text>
+
+  <text x="488" y="296" font-size="13.5" font-weight="700" fill="#2b5b4a">采编与读者服务</text>
+  <text x="488" y="318" font-size="11.8" fill="#566057">书目与副本维护、条码校验</text>
+  <text x="488" y="337" font-size="11.8" fill="#566057">读者建档、借阅证与账号</text>
+  <text x="488" y="356" font-size="11.8" fill="#566057">可借上限调整、读者自助查询</text>
+  <text x="488" y="375" font-size="11.8" fill="#566057">破损 / 注销状态边界控制</text>
+
+  <text x="746" y="296" font-size="13.5" font-weight="700" fill="#2b5b4a">统计与报表服务</text>
+  <text x="746" y="318" font-size="11.8" fill="#566057">驾驶舱指标与近 6 个月趋势</text>
+  <text x="746" y="337" font-size="11.8" fill="#566057">图书借出排行、读者排行</text>
+  <text x="746" y="356" font-size="11.8" fill="#566057">分类馆藏结构、罚款类型汇总</text>
+  <text x="746" y="375" font-size="11.8" fill="#566057">全部统计可追溯至基础流水。</text>
+
+  <text x="1004" y="296" font-size="13.5" font-weight="700" fill="#2b5b4a">通用校验与异常</text>
+  <text x="1004" y="318" font-size="11.8" fill="#566057">角色装饰器：ADMIN / LIBRARIAN</text>
+  <text x="1004" y="337" font-size="11.8" fill="#566057">/ READER 边界清晰</text>
+  <text x="1004" y="356" font-size="11.8" fill="#566057">表单清洗与业务前置校验</text>
+  <text x="1004" y="375" font-size="11.8" fill="#566057">BusinessError 统一中文提示</text>
+
+  <!-- 数据访问层 -->
+  <g filter="url(#sh)">
+    <rect class="box" x="214" y="450" width="334" height="104" rx="10"/>
+    <rect class="box" x="562" y="450" width="334" height="104" rx="10"/>
+    <rect class="box" x="910" y="450" width="320" height="104" rx="10"/>
+  </g>
+  <text x="230" y="476" font-size="13.5" font-weight="700" fill="#8c6b34">Repository 数据访问对象</text>
+  <text x="230" y="498" font-size="11.8" fill="#566057">user / book / reader / loan / fine /</text>
+  <text x="230" y="517" font-size="11.8" fill="#566057">reservation / stats / system / admin</text>
+  <text x="230" y="536" font-size="11.8" fill="#566057">统一封装 SQL，不向服务层暴露游标。</text>
+
+  <text x="578" y="476" font-size="13.5" font-weight="700" fill="#8c6b34">PyMySQL 参数化访问</text>
+  <text x="578" y="498" font-size="11.8" fill="#566057">%s 占位符绑定，杜绝字符串拼接 SQL</text>
+  <text x="578" y="517" font-size="11.8" fill="#566057">DictCursor 字典结果；连接按请求复用</text>
+  <text x="578" y="536" font-size="11.8" fill="#566057">异常翻译为可读业务提示，隐藏底层细节。</text>
+
+  <text x="926" y="476" font-size="13.5" font-weight="700" fill="#8c6b34">事务与过程调用</text>
+  <text x="926" y="498" font-size="11.8" fill="#566057">call_proc() 封装 CALL 与 OUT 会话变量</text>
+  <text x="926" y="517" font-size="11.8" fill="#566057">transaction() 管理多语句 ACID 事务</text>
+  <text x="926" y="536" font-size="11.8" fill="#566057">核心流通操作全部委派给存储过程。</text>
+
+  <!-- 数据库层 -->
+  <g filter="url(#sh)">
+    <rect class="box" x="214" y="610" width="246" height="170" rx="10"/>
+    <rect class="box" x="472" y="610" width="246" height="170" rx="10"/>
+    <rect class="box" x="730" y="610" width="246" height="170" rx="10"/>
+    <rect class="box" x="988" y="610" width="242" height="170" rx="10"/>
+  </g>
+  <text x="230" y="636" font-size="13.5" font-weight="700" fill="#315a78">基础表与完整性约束</text>
+  <text x="230" y="658" font-size="11.8" fill="#566057">13 张 InnoDB 表，utf8mb4</text>
+  <text x="230" y="677" font-size="11.8" fill="#566057">主键 / 外键 / 唯一索引 / CHECK</text>
+  <text x="230" y="696" font-size="11.8" fill="#566057">多组业务索引 + 唯一有效键</text>
+  <text x="230" y="715" font-size="11.8" fill="#566057">借阅、预约、罚款流水不可物理删除</text>
+  <text x="230" y="734" font-size="11.8" fill="#566057">汇总字段与有效键由触发器维护。</text>
+
+  <text x="488" y="636" font-size="13.5" font-weight="700" fill="#315a78">触发器与视图</text>
+  <text x="488" y="658" font-size="11.8" fill="#566057">7 个触发器：副本汇总、借阅/预约有效键</text>
+  <text x="488" y="677" font-size="11.8" fill="#566057">11 个视图：馆藏、在借、预约队列、</text>
+  <text x="488" y="696" font-size="11.8" fill="#566057">未缴罚款、借阅排行、月度统计等</text>
+  <text x="488" y="715" font-size="11.8" fill="#566057">统一统计口径，简化复杂连接查询</text>
+  <text x="488" y="734" font-size="11.8" fill="#566057">所有视图随基础流水实时变化。</text>
+
+  <text x="746" y="636" font-size="13.5" font-weight="700" fill="#315a78">10 个事务过程 + 1 个内部过程</text>
+  <text x="746" y="658" font-size="11.8" fill="#566057">sp_borrow_book / sp_return_book</text>
+  <text x="746" y="677" font-size="11.8" fill="#566057">sp_renew_loan / sp_reserve_book</text>
+  <text x="746" y="696" font-size="11.8" fill="#566057">sp_cancel_reservation / sp_expire_…</text>
+  <text x="746" y="715" font-size="11.8" fill="#566057">sp_pay_fine / sp_report_loss / 借阅证</text>
+  <text x="746" y="734" font-size="11.8" fill="#566057">READ COMMITTED + 行锁 + 异常回滚。</text>
+
+  <text x="1004" y="636" font-size="13.5" font-weight="700" fill="#315a78">账号、审计与备份</text>
+  <text x="1004" y="658" font-size="11.8" fill="#566057">lib_app 仅 SELECT/INSERT/UPDATE</text>
+  <text x="1004" y="677" font-size="11.8" fill="#566057">+ EXECUTE，无 DELETE/DROP 权限</text>
+  <text x="1004" y="696" font-size="11.8" fill="#566057">lib_admin / librarian / reader 角色</text>
+  <text x="1004" y="715" font-size="11.8" fill="#566057">audit_log 记录关键操作与参数修改</text>
+  <text x="1004" y="734" font-size="11.8" fill="#566057">mysqldump 逻辑备份 + binlog 时间点恢复。</text>
+
+  <!-- 层间箭头 -->
+  <g stroke="#6f8a7c" stroke-width="2" fill="none">
+    <path d="M392,232 L392,268" marker-end="url(#arr)"/><path d="M650,236 L650,268" marker-end="url(#arr)"/>
+    <path d="M396,412 L396,448" marker-end="url(#arr)"/><path d="M646,412 L646,448" marker-end="url(#arr)"/>
+    <path d="M396,572 L396,608" marker-end="url(#arr)"/><path d="M646,572 L646,608" marker-end="url(#arr)"/>
+    <path d="M350,270 L350,234" marker-end="url(#arr)"/><path d="M606,270 L606,236" marker-end="url(#arr)"/>
+    <path d="M350,450 L350,414" marker-end="url(#arr)"/><path d="M606,450 L606,414" marker-end="url(#arr)"/>
+    <path d="M350,610 L350,574" marker-end="url(#arr)"/><path d="M606,610 L606,574" marker-end="url(#arr)"/>
+  </g>
+  <text x="402" y="256" font-size="10.5" fill="#5f7568">请求 / 调用</text>
+  <text x="660" y="256" font-size="10.5" fill="#5f7568">结果 / 视图模型</text>
+
+  <!-- 右侧安全与质量 -->
+  <rect x="1270" y="92" width="196" height="706" rx="14" fill="#f8f2e6" stroke="#e6d8bd" stroke-width="1.3"/>
+  <text x="1288" y="122" class="t" font-size="16" fill="#173d32">横切关注点</text>
+  <text x="1288" y="142" font-size="10.5" fill="#8a7c62" letter-spacing="1">CROSS-CUTTING CONCERNS</text>
+  <g font-size="11.8" fill="#5e5a4e">
+    <text x="1288" y="176" font-weight="700" fill="#7a5b2c">身份认证</text><text x="1288" y="194">PBKDF2-SHA256 加盐哈希</text><text x="1288" y="211">不存储、不回显明文口令</text>
+    <line x1="1288" y1="224" x2="1450" y2="224" stroke="#e5d8c0"/>
+    <text x="1288" y="247" font-weight="700" fill="#7a5b2c">RBAC 授权</text><text x="1288" y="265">管理员 / 馆员 / 读者三角色</text><text x="1288" y="282">页面与接口双重校验</text>
+    <line x1="1288" y1="295" x2="1450" y2="295" stroke="#e5d8c0"/>
+    <text x="1288" y="318" font-weight="700" fill="#7a5b2c">请求安全</text><text x="1288" y="336">CSRF Token · 同源会话</text><text x="1288" y="353">参数化 SQL · 输出自动转义</text>
+    <line x1="1288" y1="366" x2="1450" y2="366" stroke="#e5d8c0"/>
+    <text x="1288" y="389" font-weight="700" fill="#7a5b2c">并发正确性</text><text x="1288" y="407">统一锁顺序 + 行级 FOR UPDATE</text><text x="1288" y="424">READ COMMITTED 避免旧快照</text>
+    <line x1="1288" y1="437" x2="1450" y2="437" stroke="#e5d8c0"/>
+    <text x="1288" y="460" font-weight="700" fill="#7a5b2c">可追溯性</text><text x="1288" y="478">audit_log 关键操作留痕</text><text x="1288" y="495">罚款与借阅流水只增不删</text>
+    <line x1="1288" y1="508" x2="1450" y2="508" stroke="#e5d8c0"/>
+    <text x="1288" y="531" font-weight="700" fill="#7a5b2c">质量保障</text><text x="1288" y="549">41 个 pytest 用例连接真实数据库</text><text x="1288" y="566">覆盖并发、异常、权限与约束</text>
+    <line x1="1288" y1="579" x2="1450" y2="579" stroke="#e5d8c0"/>
+    <text x="1288" y="602" font-weight="700" fill="#7a5b2c">备份恢复</text><text x="1288" y="620">每日全量 mysqldump</text><text x="1288" y="637">binlog 增量，RPO ≤ 15 分钟</text><text x="1288" y="654">备份加密与异地副本</text>
+    <line x1="1288" y1="667" x2="1450" y2="667" stroke="#e5d8c0"/>
+    <text x="1288" y="690" font-weight="700" fill="#7a5b2c">配置外置</text><text x="1288" y="708">.env 注入数据库口令</text><text x="1288" y="725">system_config 管理业务参数</text>
+  </g>
+
+  <!-- 底部说明 -->
+  <rect x="42" y="824" width="1424" height="46" rx="10" fill="#f4f0e6"/>
+  <text x="60" y="845" font-size="11.8" fill="#5e665e">调用方向：浏览器 → 蓝图 → 服务 → 仓储 → 数据库；核心写操作由存储过程在单一事务中完成，服务层只做输入校验与结果编排。</text>
+  <text x="60" y="862" font-size="11.8" fill="#5e665e">部署形态：单台应用服务器 + 独立数据库实例；应用无状态（会话签名 Cookie），可水平扩展；数据库通过主从复制与定期备份保障可用性。</text>
+</svg>
+</body></html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  .box{fill:#f8fbf9;stroke:#9bb7aa;stroke-width:1.5;}
+  .box-dark{fill:#1f4b3d;stroke:#1f4b3d;}
+  .fail{fill:#fdf2ee;stroke:#d9a99d;stroke-width:1.5;}
+  .branch{fill:#fbf5e9;stroke:#dcc8a4;stroke-width:1.5;}
+  .diam{fill:#fff8e9;stroke:#c79f5b;stroke-width:1.6;}
+  .arrow{stroke:#557466;stroke-width:1.8;fill:none;marker-end:url(#a);}
+  .arrow-warn{stroke:#a55b46;stroke-width:1.6;fill:none;marker-end:url(#ar);}
+  .lbl{font-size:11.6px;fill:#6d7c73;}
+  .lbl-warn{font-size:11.6px;fill:#a55b46;font-weight:700;}
+  .bt{font-size:13.2px;fill:#1c3329;}
+  .bt-b{font-weight:700;fill:#173d32;}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="1400" viewBox="0 0 1180 1400">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#557466"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a55b46"/></marker>
+    <filter id="sh"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1d3329" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="1180" height="1400" fill="#fff"/>
+  <text x="40" y="40" font-family="SimSun,serif" font-size="21" font-weight="700" fill="#173d32">借书事务流程（sp_borrow_book）</text>
+  <text x="40" y="64" font-size="12.2" fill="#7a8279">所有校验在单一事务内完成；锁顺序 card → book → copy → reservation；EXIT HANDLER 捕获异常统一 ROLLBACK 并 RESIGNAL。</text>
+
+  <!-- 开始 -->
+  <rect x="330" y="86" width="490" height="44" rx="22" fill="#1f4b3d" filter="url(#sh)"/>
+  <text x="575" y="113" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fffdf8">读者 / 馆员提交借阅（reader_id, barcode）</text>
+  <path class="arrow" d="M575,130 L575,156"/>
+
+  <!-- 服务层 -->
+  <g filter="url(#sh)"><rect class="box" x="330" y="158" width="490" height="64" rx="10"/></g>
+  <text x="347" y="184" class="bt"><tspan class="bt-b">服务层</tspan> 校验参数类型与条码格式，规范化大写</text>
+  <text x="347" y="204" class="bt">调用 sp_borrow_book(reader_id, barcode, actor_id, OUT loan_id)</text>
+  <path class="arrow" d="M575,222 L575,248"/>
+
+  <!-- 锁证 -->
+  <g filter="url(#sh)"><rect class="box" x="330" y="250" width="490" height="74" rx="10"/></g>
+  <text x="347" y="276" class="bt"><tspan class="bt-b">事务开始</tspan> SET TRANSACTION ISOLATION LEVEL READ COMMITTED</text>
+  <text x="347" y="296" class="bt">START TRANSACTION</text>
+  <text x="347" y="315" class="bt">① SELECT … FROM library_card WHERE reader_id=? <tspan class="bt-b">FOR UPDATE</tspan></text>
+  <path class="arrow" d="M575,324 L575,360"/>
+
+  <!-- 判断1 -->
+  <polygon class="diam" points="575,360 735,410 575,460 415,410" filter="url(#sh)"/>
+  <text x="575" y="407" text-anchor="middle" class="bt bt-b">借阅证状态 ACTIVE</text>
+  <text x="575" y="426" text-anchor="middle" class="bt">且未超过有效期？</text>
+  <path class="arrow-warn" d="M735,410 L855,410"/>
+  <text x="768" y="400" class="lbl-warn">否</text>
+  <g filter="url(#sh)"><rect class="fail" x="860" y="374" width="295" height="72" rx="9"/></g>
+  <text x="878" y="399" class="bt bt-b" fill="#923c29">ROLLBACK</text>
+  <text x="878" y="420" class="bt">提示：借阅证状态为 LOST/FROZEN/…</text>
+  <text x="878" y="437" class="bt">或“借阅证已过有效期”</text>
+  <path class="arrow" d="M575,460 L575,490"/>
+  <text x="586" y="482" class="lbl">是</text>
+
+  <!-- 锁书/副本 -->
+  <g filter="url(#sh)"><rect class="box" x="330" y="492" width="490" height="74" rx="10"/></g>
+  <text x="347" y="518" class="bt">② 按条码定位 book_id，<tspan class="bt-b">锁定 book 行</tspan>（FOR UPDATE）</text>
+  <text x="347" y="538" class="bt">③ <tspan class="bt-b">锁定 copy 行</tspan>，校验 book_id 与副本状态</text>
+  <text x="347" y="556" class="bt">统一加锁顺序，避免与其他事务形成循环等待。</text>
+  <path class="arrow" d="M575,566 L575,594"/>
+
+  <!-- 判断2 副本状态 -->
+  <polygon class="diam" points="575,594 715,646 575,698 435,646" filter="url(#sh)"/>
+  <text x="575" y="651" text-anchor="middle" class="bt bt-b">副本当前状态？</text>
+
+  <!-- 左分支 RESERVED -->
+  <path class="arrow" d="M435,646 L300,646"/>
+  <text x="374" y="637" class="lbl">RESERVED</text>
+  <g filter="url(#sh)"><rect class="branch" x="20" y="592" width="278" height="154" rx="10"/></g>
+  <text x="36" y="616" class="bt bt-b" fill="#7a5b2c">锁定 READY 预约并校验</text>
+  <text x="36" y="638" class="bt">· 预约人必须是当前读者；</text>
+  <text x="36" y="657" class="bt">· expires_at ≥ NOW()；</text>
+  <text x="36" y="676" class="bt">· 过期：置 EXPIRED，释放或</text>
+  <text x="36" y="694" class="bt">  顺延下一位，COMMIT 后报错；</text>
+  <text x="36" y="712" class="bt">· 通过：保留副本继续借阅。</text>
+  <path class="arrow" d="M159,746 L159,892 L328,892"/>
+  <text x="170" y="882" class="lbl">校验通过</text>
+
+  <!-- 右分支 其他状态 -->
+  <path class="arrow-warn" d="M715,646 L858,646"/>
+  <text x="768" y="637" class="lbl-warn">其他状态</text>
+  <g filter="url(#sh)"><rect class="fail" x="862" y="600" width="295" height="92" rx="9"/></g>
+  <text x="878" y="625" class="bt bt-b" fill="#923c29">ROLLBACK</text>
+  <text x="878" y="646" class="bt">BORROWED / LOST / DAMAGED /</text>
+  <text x="878" y="664" class="bt">WITHDRAWN → 提示“不可借阅”</text>
+
+  <!-- 中间 AVAILABLE -->
+  <path class="arrow" d="M575,698 L575,818"/>
+  <text x="586" y="730" class="lbl">AVAILABLE</text>
+  <g filter="url(#sh)"><rect class="box" x="330" y="820" width="490" height="98" rx="10"/></g>
+  <text x="347" y="845" class="bt"><tspan class="bt-b">④ 业务规则校验</tspan>（均在行锁保护下读取最新已提交数据）</text>
+  <text x="347" y="866" class="bt">· 当前在借数 &lt; max_borrow；</text>
+  <text x="347" y="885" class="bt">· 同一书目当前未借（借阅 JOIN 副本 计数 = 0）；</text>
+  <text x="347" y="904" class="bt">· 不存在 UNPAID 罚款单；在架副本还需检查无同书 READY 预约。</text>
+  <path class="arrow-warn" d="M820,870 L856,870"/>
+  <text x="826" y="860" class="lbl-warn">任一不满足</text>
+  <g filter="url(#sh)"><rect class="fail" x="860" y="836" width="297" height="86" rx="9"/></g>
+  <text x="876" y="861" class="bt bt-b" fill="#923c29">ROLLBACK</text>
+  <text x="876" y="882" class="bt">返回对应业务提示：</text>
+  <text x="876" y="900" class="bt">达上限 / 同书限借一册 / 欠费禁借</text>
+  <path class="arrow" d="M575,918 L575,948"/>
+  <text x="586" y="940" class="lbl">全部通过</text>
+
+  <!-- 写操作 -->
+  <g filter="url(#sh)"><rect class="box-dark" x="330" y="950" width="490" height="76" rx="10"/></g>
+  <text x="347" y="976" font-size="13.2" font-weight="700" fill="#fffdf8">⑤ 计算应还日期：DATE_ADD(CURDATE(), INTERVAL 2 MONTH)</text>
+  <text x="347" y="996" font-size="13.2" fill="#f2ede2">UPDATE copy SET status='BORROWED'；INSERT loan（BEFORE 触发器写 active_copy_id）</text>
+  <text x="347" y="1014" font-size="13.2" fill="#f2ede2">若为本人 READY 预约 → UPDATE reservation SET status='FULFILLED'</text>
+  <path class="arrow" d="M575,1026 L575,1056"/>
+
+  <g filter="url(#sh)"><rect class="box" x="330" y="1058" width="490" height="62" rx="10"/></g>
+  <text x="347" y="1084" class="bt">⑥ 写入 notification（借阅成功、应还日期）与 audit_log</text>
+  <text x="347" y="1105" class="bt">触发器同步 book.available_count 与 active_copy_id 唯一约束</text>
+  <path class="arrow" d="M575,1120 L575,1150"/>
+
+  <rect x="330" y="1152" width="490" height="48" rx="24" fill="#1f4b3d" filter="url(#sh)"/>
+  <text x="575" y="1181" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fffdf8">COMMIT → 返回 loan_id、应还日期 → 页面 Flash 并刷新</text>
+
+  <!-- 并发要点 -->
+  <rect x="40" y="1230" width="1100" height="132" rx="12" fill="#faf7ef" stroke="#e5dbc8" stroke-width="1.2"/>
+  <text x="60" y="1258" font-size="13.8" font-weight="700" fill="#173d32" font-family="SimSun,serif">并发与边界要点</text>
+  <text x="60" y="1282" font-size="12" fill="#5e655d">1. 同一读者并发借多册：先锁 library_card 行，第二笔事务等待后按 READ COMMITTED 读取最新在借数，不能突破上限。</text>
+  <text x="60" y="1302" font-size="12" fill="#5e655d">2. 两位读者抢最后一册：copy 行锁使借阅串行化；后到事务看到状态已变为 BORROWED，返回“不可借阅”。</text>
+  <text x="60" y="1322" font-size="12" fill="#5e655d">3. 预约保留副本过期：在借阅事务内先释放并顺延，COMMIT 后再返回“保留期已满”，避免“报错但状态未释放”。</text>
+  <text x="60" y="1342" font-size="12" fill="#5e655d">4. 唯一索引 uk_loan_active_copy 作为数据库层最后防线，即使绕过过程直接写入也无法产生两条在借记录。</text>
+</svg>
+</body></html>

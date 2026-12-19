@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  svg{display:block;}
+  .ent-title{font-size:19px;font-weight:700;fill:#fffdf8;font-family:"SimSun","Songti SC",serif;letter-spacing:.5px;}
+  .attr{font-size:16.5px;fill:#1f3028;}
+  .attr-key{font-size:16.5px;fill:#14382c;font-weight:700;}
+  .badge{font-size:11.5px;font-weight:700;fill:#fffdf8;}
+  .rel{font-size:15px;fill:#7a5b2c;font-weight:700;}
+  .card{fill:#fffdf8;stroke:#d6ccb9;stroke-width:1.5;}
+  .hdr-green{fill:#1f4b3d;} .hdr-gold{fill:#966f32;} .hdr-blue{fill:#315a78;} .hdr-rust{fill:#964834;} .hdr-teal{fill:#245e5a;} .hdr-ink{fill:#34443d;}
+  .line{stroke:#74857a;stroke-width:1.8;fill:none;}
+  .lbl-bg{fill:#fff;stroke:#e2d8c5;stroke-width:1;}
+  .foot{font-size:14.5px;fill:#5f6b62;}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="760" viewBox="0 0 1180 760">
+  <defs>
+    <filter id="sh" x="-8%" y="-8%" width="116%" height="122%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#1d3329" flood-opacity="0.10"/></filter>
+    <marker id="many" viewBox="0 0 18 18" refX="16" refY="9" markerWidth="12" markerHeight="12" orient="auto"><path d="M1,9 L17,2 M1,9 L17,9 M1,9 L17,16" fill="none" stroke="#74857a" stroke-width="1.8"/></marker>
+    <marker id="one" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9"><circle cx="5" cy="5" r="3.3" fill="#fff" stroke="#74857a" stroke-width="1.7"/></marker>
+  </defs>
+  <rect width="1180" height="760" fill="#fff"/>
+
+  <!-- 连接线 -->
+  <path class="line" d="M240,82 L320,82" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="246" y="48" width="68" height="22" rx="6"/><text class="rel" x="252" y="64">1:N 分类</text>
+  <path class="line" d="M240,180 L320,166" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="247" y="189" width="68" height="22" rx="6"/><text class="rel" x="253" y="205">1:N 出版</text>
+  <path class="line" d="M600,118 L680,118" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="609" y="88" width="68" height="22" rx="6"/><text class="rel" x="615" y="104">1:N 入藏</text>
+  <path class="line" d="M800,194 L800,260" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="807" y="212" width="68" height="22" rx="6"/><text class="rel" x="813" y="228">1:N 借出</text>
+  <path class="line" d="M480,30 L480,14 L1060,14 L1060,36" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="736" y="3" width="86" height="22" rx="6"/><text class="rel" x="743" y="19">1:N 被预约</text>
+  <path class="line" d="M280,468 L680,365" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="420" y="407" width="112" height="22" rx="6"/><text class="rel" x="427" y="423">1:N 借阅（M:N）</text>
+  <path class="line" d="M280,548 L620,548 L620,220 L950,220" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="682" y="206" width="68" height="22" rx="6"/><text class="rel" x="688" y="222">1:N 预约</text>
+  <path class="line" d="M918,478 L950,562" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="864" y="498" width="78" height="22" rx="6"/><text class="rel" x="870" y="514">1:N 产生</text>
+  <path class="line" d="M155,562 L155,590" marker-start="url(#one)" marker-end="url(#one)"/>
+  <rect class="lbl-bg" x="164" y="557" width="74" height="22" rx="6"/><text class="rel" x="170" y="573">1:1 持有</text>
+
+  <!-- 分类 -->
+  <g filter="url(#sh)"><rect class="card" x="20" y="36" width="220" height="92" rx="9"/><path class="hdr-gold" d="M29,36 H231 Q240,36 240,45 V64 H20 V45 Q20,36 29,36 Z"/><text class="ent-title" x="34" y="56">图书分类 category</text></g>
+  <text class="attr-key" x="32" y="86">category_id</text><rect x="140" y="74" width="30" height="15" rx="4" fill="#966f32"/><text class="badge" x="146" y="85">PK</text>
+  <text class="attr" x="32" y="112">name（唯一）</text>
+
+  <!-- 出版社 -->
+  <g filter="url(#sh)"><rect class="card" x="20" y="152" width="220" height="92" rx="9"/><path class="hdr-gold" d="M29,152 H231 Q240,152 240,161 V180 H20 V161 Q20,152 29,152 Z"/><text class="ent-title" x="34" y="172">出版社 publisher</text></g>
+  <text class="attr-key" x="32" y="202">publisher_id</text><rect x="152" y="190" width="30" height="15" rx="4" fill="#966f32"/><text class="badge" x="158" y="201">PK</text>
+  <text class="attr" x="32" y="228">name（唯一）</text>
+
+  <!-- 图书 -->
+  <g filter="url(#sh)"><rect class="card" x="320" y="30" width="280" height="232" rx="9"/><path class="hdr-green" d="M329,30 H591 Q600,30 600,39 V60 H320 V39 Q320,30 329,30 Z"/><text class="ent-title" x="334" y="51">图书书目 book</text></g>
+  <text class="attr-key" x="332" y="82">book_id</text><rect x="414" y="70" width="30" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="421" y="81">PK</text>
+  <text class="attr" x="332" y="106">isbn（UK） / title</text>
+  <text class="attr" x="332" y="130">author / price</text>
+  <text class="attr" x="332" y="154">category_id（FK）</text>
+  <text class="attr" x="332" y="178">publisher_id（FK）</text>
+  <text class="attr" x="332" y="202">total_copies（汇总）</text>
+  <text class="attr" x="332" y="226">available_count</text>
+  <text class="attr" x="332" y="250">publish_date / language</text>
+
+  <!-- 副本 -->
+  <g filter="url(#sh)"><rect class="card" x="680" y="44" width="240" height="150" rx="9"/><path class="hdr-green" d="M689,44 H911 Q920,44 920,53 V74 H680 V53 Q680,44 689,44 Z"/><text class="ent-title" x="694" y="65">馆藏副本 copy</text></g>
+  <text class="attr-key" x="692" y="96">copy_id</text><rect x="782" y="84" width="30" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="789" y="95">PK</text>
+  <text class="attr" x="692" y="120">barcode（UK）</text>
+  <text class="attr" x="692" y="144">book_id（FK）</text>
+  <text class="attr" x="692" y="168">location / status</text>
+
+  <!-- 预约 -->
+  <g filter="url(#sh)"><rect class="card" x="950" y="36" width="215" height="214" rx="9"/><path class="hdr-teal" d="M959,36 H1156 Q1165,36 1165,45 V66 H950 V45 Q950,36 959,36 Z"/><text class="ent-title" x="964" y="57">预约 reservation</text></g>
+  <text class="attr-key" x="962" y="88">reservation_id</text><rect x="1092" y="76" width="30" height="15" rx="4" fill="#245e5a"/><text class="badge" x="1099" y="87">PK</text>
+  <text class="attr" x="962" y="112">reader_id（FK）</text>
+  <text class="attr" x="962" y="136">book_id（FK）</text>
+  <text class="attr" x="962" y="160">copy_id（FK, 可空）</text>
+  <text class="attr" x="962" y="184">status / queue_no</text>
+  <text class="attr" x="962" y="208">expires_at</text>
+  <text class="attr" x="962" y="232">active_*（UK）</text>
+
+  <!-- 借阅 -->
+  <g filter="url(#sh)"><rect class="card" x="680" y="260" width="250" height="218" rx="9"/><path class="hdr-green" d="M689,260 H921 Q930,260 930,269 V290 H680 V269 Q680,260 689,260 Z"/><text class="ent-title" x="694" y="281">借阅记录 loan</text></g>
+  <text class="attr-key" x="692" y="312">loan_id</text><rect x="780" y="300" width="30" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="787" y="311">PK</text>
+  <text class="attr" x="692" y="336">copy_id（FK）</text>
+  <text class="attr" x="692" y="360">reader_id（FK）</text>
+  <text class="attr" x="692" y="384">borrow_date / due_date</text>
+  <text class="attr" x="692" y="408">return_date / status</text>
+  <text class="attr" x="692" y="432">renew_count</text>
+  <text class="attr" x="692" y="456">active_copy_id（UK）</text>
+
+  <!-- 罚款 -->
+  <g filter="url(#sh)"><rect class="card" x="950" y="500" width="215" height="160" rx="9"/><path class="hdr-rust" d="M959,500 H1156 Q1165,500 1165,509 V530 H950 V509 Q950,500 959,500 Z"/><text class="ent-title" x="964" y="521">罚款单 fine</text></g>
+  <text class="attr-key" x="962" y="552">fine_id</text><rect x="1050" y="540" width="30" height="15" rx="4" fill="#964834"/><text class="badge" x="1057" y="551">PK</text>
+  <text class="attr" x="962" y="576">loan_id（FK）</text>
+  <text class="attr" x="962" y="600">reader_id（FK）</text>
+  <text class="attr" x="962" y="624">fine_type / amount</text>
+  <text class="attr" x="962" y="648">status / paid_at</text>
+
+  <!-- 读者 -->
+  <g filter="url(#sh)"><rect class="card" x="30" y="390" width="250" height="172" rx="9"/><path class="hdr-green" d="M39,390 H271 Q280,390 280,399 V420 H30 V399 Q30,390 39,390 Z"/><text class="ent-title" x="44" y="411">读者 reader</text></g>
+  <text class="attr-key" x="42" y="442">reader_id</text><rect x="132" y="430" width="30" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="139" y="441">PK</text>
+  <text class="attr" x="42" y="466">reader_no（UK）</text>
+  <text class="attr" x="42" y="490">name / department</text>
+  <text class="attr" x="42" y="514">major / grade</text>
+  <text class="attr" x="42" y="538">phone / email</text>
+
+  <!-- 借阅证 -->
+  <g filter="url(#sh)"><rect class="card" x="30" y="590" width="250" height="156" rx="9"/><path class="hdr-blue" d="M39,590 H271 Q280,590 280,599 V620 H30 V599 Q30,590 39,590 Z"/><text class="ent-title" x="44" y="611">借阅证 library_card</text></g>
+  <text class="attr-key" x="42" y="642">card_id</text><rect x="112" y="630" width="30" height="15" rx="4" fill="#315a78"/><text class="badge" x="119" y="641">PK</text>
+  <text class="attr" x="42" y="666">card_no（UK）</text>
+  <text class="attr" x="42" y="690">reader_id（FK, UK）</text>
+  <text class="attr" x="42" y="714">max_borrow / status</text>
+  <text class="attr" x="42" y="738">expire_at</text>
+
+  <!-- 脚注 -->
+  <rect x="300" y="710" width="865" height="36" rx="7" fill="#f7f3e9"/>
+  <text class="foot" x="312" y="734">注：仅列主键、外键与关键属性，完整属性见 4.2 节；M:N 经 loan、reservation 分解；预约 READY 时 copy_id → copy（0..1:1）。</text>
+</svg>
+</body></html>

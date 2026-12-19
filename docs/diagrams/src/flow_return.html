@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  .box{fill:#f6fafc;stroke:#9db5c6;stroke-width:1.5;}
+  .box-green{fill:#f6fbf8;stroke:#9dbba8;stroke-width:1.5;}
+  .box-gold{fill:#fbf5e9;stroke:#d9c29c;stroke-width:1.5;}
+  .fail{fill:#fdf2ee;stroke:#d9a99d;stroke-width:1.5;}
+  .diam{fill:#fff8e9;stroke:#c79f5b;stroke-width:1.6;}
+  .arrow{stroke:#527085;stroke-width:1.8;fill:none;marker-end:url(#a);}
+  .arrow-warn{stroke:#a55b46;stroke-width:1.6;fill:none;marker-end:url(#ar);}
+  .arrow-g{stroke:#4f7b66;stroke-width:1.8;fill:none;marker-end:url(#ag);}
+  .bt{font-size:12.8px;fill:#1c2f38;}
+  .bt-b{font-weight:700;fill:#254b60;}
+  .lbl{font-size:11.5px;fill:#657a86;}
+  .lbl-w{font-size:11.5px;fill:#a55b46;font-weight:700;}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="1230" viewBox="0 0 1260 1230">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#527085"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a55b46"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4f7b66"/></marker>
+    <filter id="sh"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1d3329" flood-opacity="0.08"/></filter>
+  </defs>
+  <rect width="1260" height="1230" fill="#fff"/>
+  <text x="40" y="40" font-family="SimSun,serif" font-size="21" font-weight="700" fill="#173d32">还书与预约队列处理流程</text>
+  <text x="40" y="64" font-size="12.2" fill="#7a8279">sp_return_book 归还入账 → sp_assign_reserved_copy_inner 统一分配副本；保留期到期与主动取消共用同一套顺延逻辑。</text>
+
+  <!-- 主流程 -->
+  <rect x="150" y="84" width="380" height="44" rx="22" fill="#1f3f53" filter="url(#sh)"/>
+  <text x="340" y="111" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fffdf8">馆员扫描条码，提交归还</text>
+  <path class="arrow" d="M340,128 L340,152"/>
+
+  <g filter="url(#sh)"><rect class="box" x="80" y="154" width="460" height="58" rx="10"/></g>
+  <text x="96" y="178" class="bt"><tspan class="bt-b">服务层</tspan> 校验条码非空并调用 sp_return_book</text>
+  <text x="96" y="198" class="bt">OUT：loan_id、overdue_days、fine_amount</text>
+  <path class="arrow" d="M310,212 L310,240"/>
+
+  <g filter="url(#sh)"><rect class="box" x="80" y="242" width="460" height="86" rx="10"/></g>
+  <text x="96" y="266" class="bt"><tspan class="bt-b">事务开始</tspan> READ COMMITTED；按条码定位 copy/book</text>
+  <text x="96" y="286" class="bt">① 锁定 book → ② 锁定 copy → ③ 锁定在借 loan（FOR UPDATE）</text>
+  <text x="96" y="306" class="bt">若副本非 BORROWED 或无在借记录 → ROLLBACK 并提示</text>
+  <text x="96" y="321" class="bt" fill="#7a8279">锁顺序与借书、续借、遗失登记保持一致，避免死锁。</text>
+  <path class="arrow" d="M310,328 L310,352"/>
+
+  <polygon class="diam" points="310,352 470,396 310,440 150,396" filter="url(#sh)"/>
+  <text x="310" y="392" text-anchor="middle" class="bt bt-b">副本为 BORROWED</text>
+  <text x="310" y="410" text-anchor="middle" class="bt">且存在在借记录？</text>
+  <path class="arrow-warn" d="M470,396 L553,396"/>
+  <text x="500" y="386" class="lbl-w">否</text>
+  <g filter="url(#sh)"><rect class="fail" x="558" y="358" width="252" height="76" rx="9"/></g>
+  <text x="574" y="383" class="bt bt-b" fill="#923c29">ROLLBACK</text>
+  <text x="574" y="403" class="bt">“副本当前状态不可归还”</text>
+  <text x="574" y="421" class="bt">“未找到对应的在借记录”</text>
+  <path class="arrow-g" d="M310,440 L310,470"/>
+  <text x="320" y="461" class="lbl">是</text>
+
+  <g filter="url(#sh)"><rect class="box" x="80" y="472" width="460" height="66" rx="10"/></g>
+  <text x="96" y="496" class="bt"><tspan class="bt-b">逾期核算</tspan> overdue_days = GREATEST(DATEDIFF(CURDATE(), due_date), 0)</text>
+  <text x="96" y="516" class="bt">fine_amount = ROUND(overdue_days × fine_per_day, 2)</text>
+  <text x="96" y="531" class="bt" fill="#7a8279">日期差按自然日；单价读取 system_config.fine_per_day</text>
+  <path class="arrow" d="M310,538 L310,566"/>
+
+  <g filter="url(#sh)"><rect class="box-green" x="80" y="568" width="460" height="86" rx="10"/></g>
+  <text x="96" y="592" class="bt"><tspan class="bt-b">归还入账</tspan> UPDATE loan：RETURNED、return_date、overdue_days、closed_at</text>
+  <text x="96" y="612" class="bt">若罚款 &gt; 0：INSERT fine（OVERDUE, UNPAID）并写罚款通知</text>
+  <text x="96" y="632" class="bt">写“还书成功”通知；写 audit_log（RETURN）</text>
+  <text x="96" y="647" class="bt" fill="#7a8279">归还不会自动缴费；欠费状态持续到读者缴清为止</text>
+  <path class="arrow-g" d="M310,654 L310,682"/>
+
+  <g filter="url(#sh)"><rect class="box-gold" x="80" y="684" width="460" height="60" rx="10"/></g>
+  <text x="96" y="710" class="bt bt-b" fill="#7a5b2c">CALL sp_assign_reserved_copy_inner(copy_id, book_id, actor)</text>
+  <text x="96" y="730" class="bt">查询该书目 queue_no 最小的 WAITING 预约（FOR UPDATE）</text>
+  <path class="arrow" d="M310,744 L310,768"/>
+
+  <polygon class="diam" points="310,768 488,812 310,856 132,812" filter="url(#sh)"/>
+  <text x="310" y="808" text-anchor="middle" class="bt bt-b">存在排队中的</text>
+  <text x="310" y="826" text-anchor="middle" class="bt">WAITING 预约？</text>
+
+  <!-- 是：分配给队首 -->
+  <path class="arrow-g" d="M132,812 L80,812 L80,886"/>
+  <text x="88" y="845" class="lbl">是</text>
+  <g filter="url(#sh)"><rect class="box-green" x="50" y="888" width="480" height="126" rx="10"/></g>
+  <text x="66" y="912" class="bt bt-b">队首预约 → READY（副本直接分配给预约者）</text>
+  <text x="66" y="933" class="bt">· copy_id = 当前归还副本；ready_at = NOW()；</text>
+  <text x="66" y="953" class="bt">· expires_at = NOW() + reservation_hold_days（默认 3 天）；</text>
+  <text x="66" y="973" class="bt">· UPDATE copy SET status='RESERVED'（在架数不增加，触发器净变化为 0）；</text>
+  <text x="66" y="993" class="bt">· 写 RESERVATION_READY 通知与 audit_log。</text>
+
+  <!-- 否：恢复在架 -->
+  <path class="arrow" d="M488,812 L560,812 L560,886"/>
+  <text x="496" y="845" class="lbl">否</text>
+  <g filter="url(#sh)"><rect class="box" x="510" y="888" width="310" height="106" rx="10"/></g>
+  <text x="526" y="912" class="bt bt-b">恢复在架</text>
+  <text x="526" y="934" class="bt">UPDATE copy SET status='AVAILABLE'</text>
+  <text x="526" y="954" class="bt">触发器：book.available_count + 1</text>
+  <text x="526" y="974" class="bt">无预约通知；副本可被下一位读者借阅</text>
+
+  <!-- 汇合 -->
+  <path class="arrow" d="M290,1014 L290,1052"/>
+  <path class="arrow" d="M665,994 L665,1064 L548,1064"/>
+  <g filter="url(#sh)"><rect class="box" x="80" y="1054" width="460" height="58" rx="10"/></g>
+  <text x="96" y="1078" class="bt"><tspan class="bt-b">提交</tspan> 写 audit_log（含逾期天数、罚款、副本去向）；COMMIT</text>
+  <text x="96" y="1098" class="bt">返回 loan_id / overdue_days / fine_amount → 页面 Flash 并刷新队列</text>
+
+  <rect x="150" y="1138" width="380" height="46" rx="23" fill="#1f3f53" filter="url(#sh)"/>
+  <text x="340" y="1166" text-anchor="middle" font-size="13.2" font-weight="700" fill="#fffdf8">归还完成，队列自动前移</text>
+
+  <!-- 右侧：保留期过期与取消 -->
+  <rect x="850" y="84" width="370" height="1116" rx="14" fill="#fbf8f1" stroke="#e5dbc8" stroke-width="1.2"/>
+  <text x="870" y="116" font-family="SimSun,serif" font-size="17" font-weight="700" fill="#173d32">保留期届满与主动取消</text>
+  <text x="870" y="137" font-size="11.4" fill="#8a806d">与还书共用“分配/顺延”逻辑</text>
+
+  <g filter="url(#sh)"><rect class="box-gold" x="870" y="156" width="330" height="106" rx="10"/></g>
+  <text x="886" y="181" class="bt bt-b" fill="#7a5b2c">① 触发方式</text>
+  <text x="886" y="202" class="bt">· 到期：sp_expire_reservations 在登录后的每次</text>
+  <text x="886" y="221" class="bt">  请求前惰性执行（也可由定时事件驱动）；</text>
+  <text x="886" y="240" class="bt">· 主动：读者在“我的预约”或馆员在队列页取消。</text>
+  <text x="886" y="255" class="bt" fill="#8a806d">候选：status='READY' AND expires_at &lt; NOW()</text>
+  <path class="arrow" d="M1035,262 L1035,286"/>
+
+  <g filter="url(#sh)"><rect class="box" x="870" y="288" width="330" height="92" rx="10"/></g>
+  <text x="886" y="313" class="bt bt-b">② 加锁与复核（book → copy → reservation）</text>
+  <text x="886" y="334" class="bt">重新检查状态与 expires_at，避免并发重复处理；</text>
+  <text x="886" y="353" class="bt">取消时若为读者自助，还须校验 reader_id 归属。</text>
+  <text x="886" y="370" class="bt" fill="#8a806d">已 FULFILLED / CANCELLED / EXPIRED 不可重复操作</text>
+  <path class="arrow" d="M1035,380 L1035,406"/>
+
+  <g filter="url(#sh)"><rect class="box" x="870" y="408" width="330" height="88" rx="10"/></g>
+  <text x="886" y="433" class="bt bt-b">③ 关闭当前预约并通知</text>
+  <text x="886" y="454" class="bt">· 到期 → status='EXPIRED'，写 RESERVATION_EXPIRED；</text>
+  <text x="886" y="473" class="bt">· 取消 → status='CANCELLED'，写取消通知；</text>
+  <text x="886" y="490" class="bt">· 记录 audit_log。</text>
+  <path class="arrow" d="M1035,496 L1035,522"/>
+
+  <g filter="url(#sh)"><rect class="box-green" x="870" y="524" width="330" height="118" rx="10"/></g>
+  <text x="886" y="549" class="bt bt-b" fill="#2f644f">④ 调用 assign_inner 统一处理副本</text>
+  <text x="886" y="570" class="bt">· 若原预约已是 READY 且副本仍为 RESERVED：</text>
+  <text x="886" y="590" class="bt">  有下一位 WAITING → 直接转 READY，保持 RESERVED；</text>
+  <text x="886" y="609" class="bt">  无人排队 → copy 置 AVAILABLE，在架数 +1；</text>
+  <text x="886" y="628" class="bt">· 若原预约仅 WAITING（未占副本），无需处理副本。</text>
+  <path class="arrow" d="M1035,642 L1035,668"/>
+
+  <g filter="url(#sh)"><rect class="box" x="870" y="670" width="330" height="68" rx="10"/></g>
+  <text x="886" y="695" class="bt bt-b">⑤ 提交通知并返回</text>
+  <text x="886" y="716" class="bt">COMMIT；页面提示“已取消/已释放并顺延”。</text>
+
+  <rect x="870" y="772" width="330" height="396" rx="10" fill="#fffdf8" stroke="#e8ddc8"/>
+  <text x="888" y="800" font-size="13.2" font-weight="700" fill="#173d32">为什么这样设计？</text>
+  <text x="888" y="826" font-size="11.8" fill="#5e655d">· 到馆保留有期限：避免热门图书长期滞留在</text>
+  <text x="888" y="845" font-size="11.8" fill="#5e655d">  已到馆读者手中而其他人永远轮不到。</text>
+  <text x="888" y="874" font-size="11.8" fill="#5e655d">· 统一分配逻辑：归还、取消、过期三条路径</text>
+  <text x="888" y="893" font-size="11.8" fill="#5e655d">  共用同一位内过程，避免规则分叉。</text>
+  <text x="888" y="922" font-size="11.8" fill="#5e655d">· 状态可追踪：保留副本、READY 时间、过期</text>
+  <text x="888" y="941" font-size="11.8" fill="#5e655d">  时间均落表，可还原整个排队过程。</text>
+  <text x="888" y="970" font-size="11.8" fill="#5e655d">· 在架数量准确：只有 AVAILABLE 计入在架，</text>
+  <text x="888" y="989" font-size="11.8" fill="#5e655d">  RESERVED 不计入，由副本触发器自动汇总。</text>
+  <text x="888" y="1018" font-size="11.8" fill="#5e655d">· 幂等与防重：UPDATE 前均锁定并复核状态；</text>
+  <text x="888" y="1037" font-size="11.8" fill="#5e655d">  重复取消/重复清理不会二次顺延。</text>
+  <text x="888" y="1070" font-size="11.8" fill="#5e655d">测试覆盖：归还分配队首、取消顺延、到期释放、</text>
+  <text x="888" y="1089" font-size="11.8" fill="#5e655d">借阅瞬间过期、并发抢最后一册、同读者并发超限。</text>
+  <rect x="888" y="1112" width="294" height="38" rx="8" fill="#f4efe3"/>
+  <text x="902" y="1136" font-size="11.6" fill="#7a5b2c">保留期与罚款单价均由系统参数配置，改参数即时生效。</text>
+</svg>
+</body></html>

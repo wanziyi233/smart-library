@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;}
+  svg{display:block;}
+  .ent-title{font-size:16px;font-weight:700;fill:#fffdf8;font-family:"SimSun","Songti SC",serif;letter-spacing:1px;}
+  .attr{font-size:12.8px;fill:#24352d;}
+  .attr-key{font-size:12.8px;fill:#173d32;font-weight:700;}
+  .badge{font-size:10px;font-weight:700;fill:#fffdf8;}
+  .rel{font-size:12.5px;fill:#7a5b2c;font-weight:700;}
+  .card{fill:#fffdf8;stroke:#d9cfbd;stroke-width:1.4;}
+  .hdr-green{fill:#1f4b3d;} .hdr-gold{fill:#9a7436;} .hdr-blue{fill:#315a78;} .hdr-rust{fill:#9a4b37;} .hdr-teal{fill:#25605c;} .hdr-ink{fill:#2d3b35;}
+  .line{stroke:#7d8b80;stroke-width:1.7;fill:none;}
+  .line-dash{stroke:#9aa69d;stroke-width:1.5;fill:none;stroke-dasharray:5 5;}
+  .lbl-bg{fill:#ffffff;stroke:#e4dac8;stroke-width:1;}
+  .foot{font-size:12.5px;fill:#6c756d;}
+</style></head><body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120">
+  <defs>
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1d3329" flood-opacity="0.10"/>
+    </filter>
+    <marker id="many" viewBox="0 0 18 18" refX="17" refY="9" markerWidth="14" markerHeight="14" orient="auto">
+      <path d="M1,9 L17,2 M1,9 L17,9 M1,9 L17,16" fill="none" stroke="#7d8b80" stroke-width="1.6"/>
+    </marker>
+    <marker id="one" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="10" markerHeight="10">
+      <circle cx="5" cy="5" r="3.4" fill="#ffffff" stroke="#7d8b80" stroke-width="1.6"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="1120" fill="#ffffff"/>
+  <text x="44" y="34" font-family="SimSun,serif" font-size="19" font-weight="700" fill="#173d32">智慧图书馆借阅管理系统 · 概念结构 E-R 图（Crow's Foot 表示法）</text>
+
+  <!-- ============ 连接线（先画，后画实体覆盖） ============ -->
+  <!-- 分类 1:N 图书 -->
+  <path class="line" d="M290,140 L380,160" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="293" y="116" width="84" height="22" rx="6"/><text class="rel" x="301" y="132">1 : N 分类</text>
+  <!-- 出版社 1:N 图书 -->
+  <path class="line" d="M290,330 L380,286" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="289" y="314" width="84" height="22" rx="6"/><text class="rel" x="297" y="330">1 : N 出版</text>
+  <!-- 图书 1:N 副本 -->
+  <path class="line" d="M690,150 L800,150" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="706" y="124" width="82" height="22" rx="6"/><text class="rel" x="714" y="140">1 : N 入藏</text>
+  <!-- 副本 1:N 借阅 -->
+  <path class="line" d="M940,265 L940,360" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="948" y="300" width="86" height="22" rx="6"/><text class="rel" x="956" y="316">1 : N 借出</text>
+  <!-- 图书 1:N 预约（顶部绕行） -->
+  <path class="line" d="M560,55 L560,22 L1390,22 L1390,60" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="890" y="11" width="150" height="22" rx="6"/><text class="rel" x="900" y="27">1 : N 被预约（可空副本）</text>
+  <!-- 读者 1:N 借阅（斜线穿过空白区） -->
+  <path class="line" d="M370,654 L800,566" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="474" y="590" width="150" height="22" rx="6"/><text class="rel" x="482" y="606">1 : N 借阅（M:N 分解）</text>
+  <!-- 读者 1:N 预约（走廊绕行） -->
+  <path class="line" d="M370,744 L1150,744 L1150,196 L1220,196" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="834" y="732" width="86" height="22" rx="6"/><text class="rel" x="842" y="748">1 : N 预约</text>
+  <!-- 预约 0..1 : 1 副本（虚线） -->
+  <path class="line-dash" d="M1220,290 L1080,210" marker-end="url(#one)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="1098" y="268" width="102" height="22" rx="6"/><text class="rel" x="1106" y="284">0..1 : 1 保留</text>
+  <!-- 借阅 1:N 罚款 -->
+  <path class="line" d="M1100,520 L1220,498" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="1112" y="486" width="86" height="22" rx="6"/><text class="rel" x="1120" y="502">1 : N 产生</text>
+  <!-- 读者 1:1 借阅证 -->
+  <path class="line" d="M215,828 L215,885" marker-start="url(#one)" marker-end="url(#one)"/>
+  <rect class="lbl-bg" x="224" y="846" width="82" height="22" rx="6"/><text class="rel" x="232" y="862">1 : 1 持有</text>
+  <!-- 读者 1:N 通知 -->
+  <path class="line" d="M370,802 L460,824" marker-end="url(#many)" marker-start="url(#one)"/>
+  <rect class="lbl-bg" x="365" y="830" width="86" height="22" rx="6"/><text class="rel" x="373" y="846">1 : N 接收</text>
+
+  <!-- ============ 实体：分类 ============ -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="40" y="70" width="250" height="116" rx="10"/>
+    <path class="hdr-gold" d="M50,70 H280 Q290,70 290,80 V106 H40 V80 Q40,70 50,70 Z"/>
+    <text class="ent-title" x="56" y="93">图书分类 category</text>
+  </g>
+  <text class="attr-key" x="54" y="126">category_id</text><rect x="132" y="114" width="28" height="15" rx="4" fill="#9a7436"/><text class="badge" x="137" y="125">PK</text>
+  <text class="attr" x="54" y="147">name（唯一）</text><text class="attr" x="54" y="168">description</text>
+
+  <!-- 出版社 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="40" y="250" width="250" height="136" rx="10"/>
+    <path class="hdr-gold" d="M50,250 H280 Q290,250 290,260 V286 H40 V260 Q40,250 50,250 Z"/>
+    <text class="ent-title" x="56" y="273">出版社 publisher</text>
+  </g>
+  <text class="attr-key" x="54" y="306">publisher_id</text><rect x="132" y="294" width="28" height="15" rx="4" fill="#9a7436"/><text class="badge" x="137" y="305">PK</text>
+  <text class="attr" x="54" y="327">name（唯一）</text><text class="attr" x="54" y="348">address</text><text class="attr" x="54" y="369">contact</text>
+
+  <!-- 图书 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="380" y="55" width="310" height="292" rx="10"/>
+    <path class="hdr-green" d="M390,55 H680 Q690,55 690,65 V91 H380 V65 Q380,55 390,55 Z"/>
+    <text class="ent-title" x="396" y="78">图书书目 book</text>
+  </g>
+  <text class="attr-key" x="394" y="112">book_id</text><rect x="456" y="100" width="28" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="461" y="111">PK</text>
+  <text class="attr" x="394" y="133">isbn（唯一）</text>
+  <text class="attr" x="394" y="154">title / author / translator</text>
+  <text class="attr" x="394" y="175">category_id → category</text>
+  <text class="attr" x="394" y="196">publisher_id → publisher</text>
+  <text class="attr" x="394" y="217">publish_date / price</text>
+  <text class="attr" x="394" y="238">language / summary</text>
+  <text class="attr" x="394" y="259">total_copies（汇总）</text>
+  <text class="attr" x="394" y="280">available_count（汇总）</text>
+  <text class="attr" x="394" y="301">created_at / updated_at</text>
+  <rect x="394" y="312" width="282" height="24" rx="6" fill="#eef4ee"/>
+  <text x="403" y="328" font-size="11.2" fill="#3d6655">汇总字段由副本触发器维护；CHECK: available ≤ total</text>
+
+  <!-- 馆藏副本 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="800" y="65" width="280" height="200" rx="10"/>
+    <path class="hdr-green" d="M810,65 H1070 Q1080,65 1080,75 V101 H800 V75 Q800,65 810,65 Z"/>
+    <text class="ent-title" x="816" y="88">馆藏副本 copy</text>
+  </g>
+  <text class="attr-key" x="814" y="122">copy_id</text><rect x="870" y="110" width="28" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="875" y="121">PK</text>
+  <text class="attr" x="814" y="143">barcode（唯一，UK）</text>
+  <text class="attr" x="814" y="164">book_id → book</text>
+  <text class="attr" x="814" y="185">location（区域-排-架）</text>
+  <text class="attr" x="814" y="206">status（枚举，6 种状态）</text>
+  <text class="attr" x="814" y="227">acquired_at / remark</text>
+  <text class="attr" x="814" y="248">created_at / updated_at</text>
+
+  <!-- 预约记录 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="1220" y="60" width="330" height="280" rx="10"/>
+    <path class="hdr-teal" d="M1230,60 H1540 Q1550,60 1550,70 V96 H1220 V70 Q1220,60 1230,60 Z"/>
+    <text class="ent-title" x="1236" y="83">预约记录 reservation</text>
+  </g>
+  <text class="attr-key" x="1234" y="116">reservation_id</text><rect x="1322" y="104" width="28" height="15" rx="4" fill="#25605c"/><text class="badge" x="1327" y="115">PK</text>
+  <text class="attr" x="1234" y="137">reader_id → reader</text>
+  <text class="attr" x="1234" y="158">book_id → book</text>
+  <text class="attr" x="1234" y="179">copy_id → copy（READY 时非空）</text>
+  <text class="attr" x="1234" y="200">status（WAITING/READY/…）</text>
+  <text class="attr" x="1234" y="221">queue_no（书目内递增）</text>
+  <text class="attr" x="1234" y="242">reserved_at / ready_at</text>
+  <text class="attr" x="1234" y="263">expires_at / fulfilled_at</text>
+  <text class="attr-key" x="1234" y="284">active_reader_id + active_book_id</text>
+  <rect x="1234" y="294" width="302" height="32" rx="6" fill="#eef4ee"/>
+  <text x="1243" y="315" font-size="11.2" fill="#3d6655">触发器维护，唯一索引：同一读者同一书目仅一条有效预约</text>
+
+  <!-- 借阅记录 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="800" y="360" width="300" height="294" rx="10"/>
+    <path class="hdr-green" d="M810,360 H1090 Q1100,360 1100,370 V396 H800 V370 Q800,360 810,360 Z"/>
+    <text class="ent-title" x="816" y="383">借阅记录 loan</text>
+  </g>
+  <text class="attr-key" x="814" y="417">loan_id</text><rect x="872" y="405" width="28" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="877" y="416">PK</text>
+  <text class="attr" x="814" y="438">copy_id → copy</text>
+  <text class="attr" x="814" y="459">reader_id → reader</text>
+  <text class="attr" x="814" y="480">borrow_date / due_date</text>
+  <text class="attr" x="814" y="501">return_date / closed_at</text>
+  <text class="attr" x="814" y="522">status（BORROWED/RETURNED/LOST）</text>
+  <text class="attr" x="814" y="543">renew_count（≤ 1）</text>
+  <text class="attr" x="814" y="564">overdue_days（归还时核定）</text>
+  <text class="attr-key" x="814" y="585">active_copy_id（唯一，触发器）</text>
+  <text class="attr" x="814" y="606">borrowed_by / returned_by / remark</text>
+  <rect x="814" y="618" width="272" height="26" rx="6" fill="#eef4ee"/>
+  <text x="823" y="635" font-size="11.2" fill="#3d6655">同一副本最多一条 BORROWED 记录（唯一索引）</text>
+
+  <!-- 罚款单 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="1220" y="410" width="310" height="224" rx="10"/>
+    <path class="hdr-rust" d="M1230,410 H1520 Q1530,410 1530,420 V446 H1220 V420 Q1220,410 1230,410 Z"/>
+    <text class="ent-title" x="1236" y="433">罚款单 fine</text>
+  </g>
+  <text class="attr-key" x="1234" y="468">fine_id</text><rect x="1284" y="456" width="28" height="15" rx="4" fill="#9a4b37"/><text class="badge" x="1289" y="467">PK</text>
+  <text class="attr" x="1234" y="489">loan_id → loan</text>
+  <text class="attr" x="1234" y="510">reader_id → reader（汇总用）</text>
+  <text class="attr" x="1234" y="531">fine_type（OVERDUE/LOST/DAMAGE）</text>
+  <text class="attr" x="1234" y="552">amount（CHECK &gt; 0）</text>
+  <text class="attr" x="1234" y="573">status（UNPAID/PAID/WAIVED）</text>
+  <text class="attr" x="1234" y="594">paid_at / paid_by / remark</text>
+  <text x="1234" y="616" font-size="11.2" fill="#7a5b2c">唯一约束：(loan_id, fine_type)</text>
+
+  <!-- 读者 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="60" y="560" width="310" height="268" rx="10"/>
+    <path class="hdr-green" d="M70,560 H360 Q370,560 370,570 V596 H60 V570 Q60,560 70,560 Z"/>
+    <text class="ent-title" x="76" y="583">读者 reader</text>
+  </g>
+  <text class="attr-key" x="74" y="617">reader_id</text><rect x="134" y="605" width="28" height="15" rx="4" fill="#1f4b3d"/><text class="badge" x="139" y="616">PK</text>
+  <text class="attr" x="74" y="638">reader_no（学号，唯一）</text>
+  <text class="attr" x="74" y="659">name / gender</text>
+  <text class="attr" x="74" y="680">department / major</text>
+  <text class="attr" x="74" y="701">grade / phone / email</text>
+  <text class="attr" x="74" y="722">created_at / updated_at</text>
+  <rect x="74" y="734" width="282" height="78" rx="7" fill="#f8f3e8"/>
+  <text x="84" y="754" font-size="11.4" fill="#6a5a3e" font-weight="700">M:N 联系说明</text>
+  <text x="84" y="773" font-size="11.4" fill="#6a5a3e">读者与图书之间为多对多：借阅、预约分别建</text>
+  <text x="84" y="791" font-size="11.4" fill="#6a5a3e">立关联实体（借阅记录、预约记录），并携带</text>
+  <text x="84" y="807" font-size="11.4" fill="#6a5a3e">日期、状态、续借次数等联系属性。</text>
+
+  <!-- 借阅证 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="60" y="885" width="310" height="164" rx="10"/>
+    <path class="hdr-blue" d="M70,885 H360 Q370,885 370,895 V921 H60 V895 Q60,885 70,885 Z"/>
+    <text class="ent-title" x="76" y="908">借阅证 library_card</text>
+  </g>
+  <text class="attr-key" x="74" y="942">card_id</text><rect x="130" y="930" width="28" height="15" rx="4" fill="#315a78"/><text class="badge" x="135" y="941">PK</text>
+  <text class="attr" x="74" y="963">card_no（唯一）</text>
+  <text class="attr" x="74" y="984">reader_id（FK, 唯一 → 1:1）</text>
+  <text class="attr" x="74" y="1005">max_borrow（CHECK 1—20）</text>
+  <text class="attr" x="74" y="1026">status / issued_at / expire_at</text>
+
+  <!-- 通知 -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="460" y="760" width="290" height="180" rx="10"/>
+    <path class="hdr-ink" d="M470,760 H740 Q750,760 750,770 V796 H460 V770 Q460,760 470,760 Z"/>
+    <text class="ent-title" x="476" y="783">消息通知 notification</text>
+  </g>
+  <text class="attr-key" x="474" y="818">notification_id</text><rect x="580" y="806" width="28" height="15" rx="4" fill="#2d3b35"/><text class="badge" x="585" y="817">PK</text>
+  <text class="attr" x="474" y="839">reader_id → reader</text>
+  <text class="attr" x="474" y="860">type / title / content</text>
+  <text class="attr" x="474" y="881">related_id / is_read</text>
+  <text class="attr" x="474" y="902">created_at</text>
+  <text x="474" y="927" font-size="11.2" fill="#6c756d">预约到馆、过期、罚款等站内通知</text>
+
+  <!-- 图例与脚注 -->
+  <rect x="40" y="1070" width="1520" height="36" rx="8" fill="#f8f4ea"/>
+  <text class="foot" x="54" y="1093" font-size="11.6">图例：PK 主键 · UK 唯一键 · FK 外键 · 实线为强制关联 · 虚线为可空/可选关联 · “1 : N”表示一对多</text>
+  <text class="foot" x="1546" y="1093" font-size="11.6" text-anchor="end">辅助表（略）：app_user、audit_log、system_config</text>
+</svg>
+</body></html>
