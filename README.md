@@ -1,5 +1,7 @@
 # 智慧图书馆借阅管理系统（Smart Library）
 
+[![CI](https://github.com/wanziyi233/smart-library/actions/workflows/ci.yml/badge.svg)](https://github.com/wanziyi233/smart-library/actions/workflows/ci.yml)
+
 > 数据库原理课程设计（2026）· 课题三：智慧图书馆借阅管理系统
 >
 > 版本控制仓库：<https://github.com/wanziyi233/smart-library>（Git 提交历史按“骨架 → 数据库 → 核心 → Web → 测试 → 文档”分阶段记录）
