@@ -1,0 +1,14 @@
+智慧图书馆借阅管理系统 · 自动化测试汇总
+====================================================
+
+tests/test_borrow_rules.py                 7 项
+tests/test_constraints_views.py            8 项
+tests/test_crud_settings.py                4 项
+tests/test_reservation.py                  8 项
+tests/test_return_fine.py                  5 项
+tests/test_security.py                     9 项
+----------------------------------------------------
+合计                                      41 项
+
+执行结果：41 passed in 55.60s
+测试环境：Python 3.13.14 / MariaDB 11.4.5 / pytest 8.4.2（每个用例前重建数据库）
