@@ -13,11 +13,15 @@ USE smart_library;
 -- 应用最小权限账号（本地开发与演示）
 CREATE USER IF NOT EXISTS 'lib_app'@'localhost' IDENTIFIED BY 'LibApp@2026';
 CREATE USER IF NOT EXISTS 'lib_app'@'127.0.0.1' IDENTIFIED BY 'LibApp@2026';
+-- 容器 / 远程演示（如 GitHub Actions 服务容器）：数据库看到的来源是网桥地址，需 '%' 账号
+CREATE USER IF NOT EXISTS 'lib_app'@'%' IDENTIFIED BY 'LibApp@2026';
 
 GRANT SELECT, INSERT, UPDATE ON smart_library.* TO 'lib_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON smart_library.* TO 'lib_app'@'127.0.0.1';
+GRANT SELECT, INSERT, UPDATE ON smart_library.* TO 'lib_app'@'%';
 GRANT EXECUTE ON smart_library.* TO 'lib_app'@'localhost';
 GRANT EXECUTE ON smart_library.* TO 'lib_app'@'127.0.0.1';
+GRANT EXECUTE ON smart_library.* TO 'lib_app'@'%';
 
 -- 业务角色（权限模型说明）
 CREATE ROLE IF NOT EXISTS 'lib_admin_role';
